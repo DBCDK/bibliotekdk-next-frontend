@@ -73,3 +73,25 @@
   border-top: 0;
   border-bottom: 0;
 }
+
+.actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pt1);
+  padding-inline: var(--pt2);
+}
+
+.actions > a {
+  display: flex;
+  align-items: center;
+  gap: var(--pt1);
+}
+
+.actions > a > span {
+  text-decoration: underline var(--blue);
+  text-underline-offset: var(--pt025);
+}
+
+.selectmore {
+  margin-left: auto;
+}

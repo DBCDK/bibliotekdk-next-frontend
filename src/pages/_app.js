@@ -214,6 +214,7 @@ export default function MyApp({ Component, pageProps: _pageProps, router }) {
                     component={Pages.AdvancedFacets}
                   />
 
+                  <Modal.Page id="selectFacet" component={Pages.SelectFacet} />
                   <Modal.Page
                     id="mobileFacets"
                     component={Pages.MobileFacets}
