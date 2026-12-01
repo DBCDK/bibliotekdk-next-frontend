@@ -137,11 +137,11 @@ describe("Complex search facet selection", () => {
 
   it("applies multiple selections together and keeps the submit button visible", () => {
     cy.then(() => facetRequests).then((initialRequests) => {
-      cy.get('[data-cy="list-terms"] [role="checkbox"]')
-        .contains("Emne 01")
+      cy.get('[data-cy="list-terms"]')
+        .contains('[role="checkbox"]', "Emne 01")
         .click();
-      cy.get('[data-cy="list-terms"] [role="checkbox"]')
-        .contains("Emne 02")
+      cy.get('[data-cy="list-terms"]')
+        .contains('[role="checkbox"]', "Emne 02")
         .click();
       cy.get('[data-cy="list-terms"] [aria-checked="true"]').should(
         "have.length",
@@ -174,8 +174,8 @@ describe("Complex search facet selection", () => {
   });
 
   it("discards draft selections when closed without submitting", () => {
-    cy.get('[data-cy="list-terms"] [role="checkbox"]')
-      .contains("Emne 01")
+    cy.get('[data-cy="list-terms"]')
+      .contains('[role="checkbox"]', "Emne 01")
       .click();
     cy.get('[data-cy="close-modal"]').click();
     cy.get('[data-cy="select-facet-modal"]').should("not.exist");
