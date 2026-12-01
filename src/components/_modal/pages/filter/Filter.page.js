@@ -38,6 +38,7 @@ export function SelectedFilter({
   origin,
   translateContext = "facets",
   sortByTerm = false,
+  showScore = false,
 }) {
   const name = data?.name;
   const values = data?.values || [];
@@ -221,8 +222,8 @@ export function SelectedFilter({
                   >
                     {title}
                   </Text>
-                  {/* show facet count for mobileFacets (complex search) only */}
-                  {origin === "mobileFacets" && (
+                  {/* show facet count for mobileFacets (complex search) and when explicitly requested */}
+                  {(origin === "mobileFacets" || showScore) && (
                     <Text
                       lines={1}
                       skeleton={isLoading}

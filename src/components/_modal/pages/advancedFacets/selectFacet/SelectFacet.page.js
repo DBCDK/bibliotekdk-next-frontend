@@ -25,6 +25,7 @@ export function SelectFacet({
           modal={modal}
           active={active}
           sortByTerm={sortByTerm}
+          showScore
           translateContext="complex-search-facets"
         />
       </div>

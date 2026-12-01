@@ -1,6 +1,6 @@
 .item {
   display: grid;
-  grid-template-columns: 1fr 100fr 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: var(--pt05);
   padding: 0 var(--pt2) var(--pt1) var(--pt2);
 }
@@ -28,6 +28,8 @@
 
 .score {
   text-align: right;
+  white-space: nowrap;
+  padding-left: var(--pt1);
   position: relative;
   top: 2px;
 }

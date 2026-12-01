@@ -188,7 +188,6 @@ function AccordianItem({
           onItemClick={onItemClick}
           onSelectMore={onSelectMore}
           sortChronological={sortChronological}
-          origin={origin}
         />
       </Item>
     </div>
@@ -202,7 +201,6 @@ function ListItem({
   sortChronological,
   onItemClick,
   onSelectMore,
-  origin,
 }) {
   const [numToShow, setNumToShow] = useState(5);
   const numberToShowMore = 20;
@@ -286,11 +284,14 @@ function ListItem({
                 {value.term || value.key}
               </Text>
             </label>
-            {origin === "advancedFacets" && (
-              <Text tag="span" type="text3" className={styles.score}>
-                {value.score}
-              </Text>
-            )}
+            <Text
+              tag="span"
+              type="text3"
+              className={styles.score}
+              dataCy={`score-${facetName}-${value.key}`}
+            >
+              {value.score}
+            </Text>
           </li>
         ))}
       </ul>
