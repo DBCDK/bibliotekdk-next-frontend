@@ -188,6 +188,7 @@ function AccordianItem({
           onItemClick={onItemClick}
           onSelectMore={onSelectMore}
           sortChronological={sortChronological}
+          origin={origin}
         />
       </Item>
     </div>
@@ -201,7 +202,11 @@ function ListItem({
   sortChronological,
   onItemClick,
   onSelectMore,
+  origin,
 }) {
+  // hitcounts are only shown for complex search facets
+  const showScore = origin === "advancedSearch";
+
   const [numToShow, setNumToShow] = useState(5);
   const numberToShowMore = 20;
 
@@ -284,14 +289,16 @@ function ListItem({
                 {value.term || value.key}
               </Text>
             </label>
-            <Text
-              tag="span"
-              type="text3"
-              className={styles.score}
-              dataCy={`score-${facetName}-${value.key}`}
-            >
-              {value.score}
-            </Text>
+            {showScore && (
+              <Text
+                tag="span"
+                type="text3"
+                className={styles.score}
+                dataCy={`score-${facetName}-${value.key}`}
+              >
+                {value.score}
+              </Text>
+            )}
           </li>
         ))}
       </ul>
