@@ -32,6 +32,7 @@ import AccountHasProfile from "./accountHasProfile";
 import AdvancedFacets from "./advancedFacets/AdvancedFacets.page";
 import MobileFacets from "./advancedFacets/mobileFacets/mobileFacets.page";
 import SaveSearch from "./saveSearch";
+import SelectFacet from "./advancedFacets/selectFacet/SelectFacet.page";
 
 const _modal = {
   Menu,
@@ -67,6 +68,7 @@ const _modal = {
   AccountHasProfile,
   AdvancedFacets,
   MobileFacets,
+  SelectFacet,
   SaveSearch,
 };
 

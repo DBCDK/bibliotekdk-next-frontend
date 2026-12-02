@@ -20,6 +20,10 @@ import Skeleton from "@/components/base/skeleton";
 import translate from "@/components/base/translate";
 import { LinkToHelpTxt } from "@/components/search/advancedSearch/advancedSearchDropdown/AdvancedSearchDropdown";
 import { useRouter } from "next/router";
+import { useModal } from "@/components/_modal";
+import Icon from "@/components/base/icon";
+import ArrowDownSvg from "@/public/icons/arrowDown.svg";
+import ChevronRight from "@/public/icons/chevron_right.svg";
 
 /**
  *
@@ -32,6 +36,7 @@ export function AdvancedFacets({
   isLoading,
   selectedFacets,
   onItemClick,
+  onSelectMore,
   sortChronological,
   origin = "advancedSearch",
   translateContext = "complex-search-facets",
@@ -87,6 +92,7 @@ export function AdvancedFacets({
           key={`${facetName}-${index}`}
           selectedFacets={selectedFacets}
           onItemClick={onItemClick}
+          onSelectMore={onSelectMore}
           isLoading={isLoading}
           origin={origin}
           sortChronological={sortChronological}
@@ -103,6 +109,7 @@ function AccordianItem({
   index,
   selectedFacets,
   onItemClick,
+  onSelectMore,
   isLoading,
   origin,
   sortChronological,
@@ -179,6 +186,7 @@ function AccordianItem({
           facetName={facetName}
           selectedFacets={selectedFacets}
           onItemClick={onItemClick}
+          onSelectMore={onSelectMore}
           sortChronological={sortChronological}
           origin={origin}
         />
@@ -193,8 +201,12 @@ function ListItem({
   selectedFacets,
   sortChronological,
   onItemClick,
+  onSelectMore,
   origin,
 }) {
+  // hitcounts are only shown for complex search facets
+  const showScore = origin === "advancedSearch";
+
   const [numToShow, setNumToShow] = useState(5);
   const numberToShowMore = 20;
 
@@ -277,24 +289,33 @@ function ListItem({
                 {value.term || value.key}
               </Text>
             </label>
-            {origin === "advancedFacets" && (
-              <Text tag="span" type="text3" className={styles.score}>
+            {showScore && (
+              <Text
+                tag="span"
+                type="text3"
+                className={styles.score}
+                dataCy={`score-${facetName}-${value.key}`}
+              >
                 {value.score}
               </Text>
             )}
           </li>
         ))}
-        {facet?.values?.length > numToShow && (
-          <div className={styles.showmorelink}>
+      </ul>
+      {(facet?.values?.length > numToShow || onSelectMore) && (
+        <div
+          className={`${styles.showmorelink} ${
+            onSelectMore ? styles.actions : ""
+          }`}
+        >
+          {facet?.values?.length > numToShow && (
             <Link
               onClick={() => {
                 setNumToShow(numToShow + numberToShowMore);
               }}
               border={{
                 top: false,
-                bottom: {
-                  keepVisible: true,
-                },
+                bottom: onSelectMore ? false : { keepVisible: true },
               }}
             >
               <Text
@@ -304,10 +325,33 @@ function ListItem({
               >
                 {Translate({ context: "profile", label: "showMore" })}
               </Text>
+              {onSelectMore && (
+                <Icon size={2}>
+                  <ArrowDownSvg />
+                </Icon>
+              )}
             </Link>
-          </div>
-        )}
-      </ul>
+          )}
+          {onSelectMore && (
+            <Link
+              className={styles.selectmore}
+              dataCy={`${facetName}-select-more`}
+              onClick={() => onSelectMore(facet, facetName)}
+              border={{ bottom: false }}
+            >
+              <Text tag="span" type="text3">
+                {Translate({
+                  context: "complex-search-facets",
+                  label: "select-more",
+                })}
+              </Text>
+              <Icon size={2}>
+                <ChevronRight />
+              </Icon>
+            </Link>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -324,6 +368,7 @@ export default function Wrap({ cql, replace = false }) {
   } = useFacets();
 
   const router = useRouter();
+  const modal = useModal();
   const prevModeRef = useRef();
 
   // use the useData hook to fetch data
@@ -375,6 +420,17 @@ export default function Wrap({ cql, replace = false }) {
       isLoading={isLoading}
       selectedFacets={selectedFacets}
       onItemClick={onItemClick}
+      onSelectMore={(facet, facetName) =>
+        modal.push("selectFacet", {
+          facet: {
+            name: facetName,
+            values: facet.values.map((value) => ({
+              ...value,
+              term: value.key,
+            })),
+          },
+        })
+      }
       sortChronological={sortChronological}
       origin="advancedSearch"
       translateContext="complex-search-facets"
