@@ -26,7 +26,13 @@ export function FacetButton({ cql, isLoading }) {
         type="secondary"
         size="medium"
         className={styles.facetbutton}
-        onClick={() => modal.push("mobileFacets", { cql })}
+        onClick={() => {
+          modal.push("mobileFacets", {
+            cql,
+            draftFacets: selectedFacets,
+            draftQuickFilters: selectedQuickFilters,
+          });
+        }}
       >
         <Text
           tag="span"
