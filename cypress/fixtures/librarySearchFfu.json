@@ -1,0 +1,27 @@
+{
+  "data": {
+    "branches": {
+      "hitcount": 1,
+      "agencyUrl": null,
+      "result": [
+        {
+          "borrowerCheck": false,
+          "borrowerCheckUsePincode": false,
+          "culrDataSync": false,
+          "agencyName": "Sankt Annæ Gymnasiebibliotek",
+          "agencyType": "FORSKNINGSBIBLIOTEK",
+          "branchId": "mock-ffu-branch",
+          "agencyId": "mock-ffu-agency",
+          "name": "Sankt Annæ Gymnasiebibliotek",
+          "city": "Valby",
+          "postalAddress": "Sjælør Boulevard 135",
+          "postalCode": "2500",
+          "pickupAllowed": true,
+          "branchWebsiteUrl": null,
+          "branchCatalogueUrl": null,
+          "highlights": []
+        }
+      ]
+    }
+  }
+}
