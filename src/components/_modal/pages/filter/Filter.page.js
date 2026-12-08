@@ -27,7 +27,7 @@ import { FilterTypeEnum } from "@/lib/enums";
 import QuickFilter from "@/components/search/advancedSearch/quickfilter/QuickFilter";
 import { useFacets } from "@/components/search/advancedSearch/useFacets";
 
-function SelectedFilter({
+export function SelectedFilter({
   isLoading,
   data,
   terms,
@@ -37,14 +37,14 @@ function SelectedFilter({
   active,
   origin,
   translateContext = "facets",
+  sortByTerm = false,
+  showScore = false,
 }) {
   const name = data?.name;
   const values = data?.values || [];
 
   const [sortOrder, setSortOrder] = useState("numerical");
 
-  const { sortChronological } = useFacets();
-  const sortByTerm = sortChronological?.includes(name);
   /**
    * Sort alphabetically by term OR numerical by count - depending on sortOrder chosen
    * @param a
@@ -189,7 +189,7 @@ function SelectedFilter({
             return (
               <List.Select
                 key={`${key}-${idx}`}
-                selected={false}
+                selected={terms.includes(term.term)}
                 onSelect={() => handleTermSelect(title)}
                 label={title}
                 className={`${styles.select} ${animations["on-hover"]}`}
@@ -222,8 +222,8 @@ function SelectedFilter({
                   >
                     {title}
                   </Text>
-                  {/* show facet count for mobileFacets (complex search) only */}
-                  {origin === "mobileFacets" && (
+                  {/* show facet count for mobileFacets (complex search) and when explicitly requested */}
+                  {(origin === "mobileFacets" || showScore) && (
                     <Text
                       lines={1}
                       skeleton={isLoading}
@@ -265,6 +265,8 @@ export function Filter(props) {
     translateContext = "facets",
   } = props;
 
+  const { sortChronological } = useFacets();
+
   // facet data
   const facets = data?.search?.facets || [];
   // Facet will contain a specific selected facet/category, if any selected
@@ -289,6 +291,7 @@ export function Filter(props) {
           terms={selected?.[facet.name] || []}
           workType={workType}
           data={selectedFacet}
+          sortByTerm={sortChronological?.includes(facet.name)}
           translateContext={translateContext}
         />
       ) : (

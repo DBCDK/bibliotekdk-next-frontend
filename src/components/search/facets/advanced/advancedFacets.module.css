@@ -1,6 +1,6 @@
 .item {
   display: grid;
-  grid-template-columns: 1fr 100fr 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: var(--pt05);
   padding: 0 var(--pt2) var(--pt1) var(--pt2);
 }
@@ -28,6 +28,8 @@
 
 .score {
   text-align: right;
+  white-space: nowrap;
+  padding-left: var(--pt1);
   position: relative;
   top: 2px;
 }
@@ -72,4 +74,26 @@
   border: 1px solid var(--iron);
   border-top: 0;
   border-bottom: 0;
+}
+
+.actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pt1);
+  padding-inline: var(--pt2);
+}
+
+.actions > a {
+  display: flex;
+  align-items: center;
+  gap: var(--pt1);
+}
+
+.actions > a > span {
+  text-decoration: underline var(--blue);
+  text-underline-offset: var(--pt025);
+}
+
+.selectmore {
+  margin-left: auto;
 }

@@ -1,0 +1,31 @@
+.selectFacet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 var(--pt2);
+}
+
+.values {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.footer {
+  padding: var(--pt2) 0;
+  background-color: var(--white);
+}
+
+.footer button {
+  width: 100%;
+}
+
+@media (min-width: 576px) {
+  .selectFacet {
+    padding: 0 var(--pt6);
+  }
+
+  .footer {
+    padding-bottom: var(--pt6);
+  }
+}
