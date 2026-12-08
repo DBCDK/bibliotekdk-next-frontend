@@ -20,6 +20,9 @@ function sortAccessArray(accessArr) {
     }
     if (access.__typename === AccessEnum.ACCESS_URL) {
       priority += 5000;
+      if (access.origin === "børnebiffen.dk") {
+        priority += 2;
+      }
     }
     if (access.__typename === AccessEnum.RETRIEVER_SERVICE) {
       priority += 4000;

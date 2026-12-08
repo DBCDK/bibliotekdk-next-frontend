@@ -240,6 +240,7 @@ function ListItem({
 
   const values = (Array.isArray(facet?.values) ? facet.values : []).slice();
   const visible = values.sort(sorter).slice(0, numToShow);
+  const hasMultipleValues = facet?.values?.length > 1;
 
   let initialcheck;
   return (
@@ -302,7 +303,8 @@ function ListItem({
           </li>
         ))}
       </ul>
-      {(facet?.values?.length > numToShow || onSelectMore) && (
+      {(facet?.values?.length > numToShow ||
+        (onSelectMore && hasMultipleValues)) && (
         <div
           className={`${styles.showmorelink} ${
             onSelectMore ? styles.actions : ""
@@ -332,7 +334,7 @@ function ListItem({
               )}
             </Link>
           )}
-          {onSelectMore && (
+          {onSelectMore && hasMultipleValues && (
             <Link
               className={styles.selectmore}
               dataCy={`${facetName}-select-more`}
