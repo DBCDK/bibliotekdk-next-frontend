@@ -254,7 +254,7 @@ describe("Complex search mobile facet selection", () => {
   });
 
   it("applies a facet only after submitting", () => {
-    cy.contains("button", "Filtrer").click();
+    cy.get('[data-cy="view-all-filters"]').click();
     cy.wait("@mobileModalRoute");
     cy.wait("@mobileFacetValues");
     cy.get('[data-cy="list-facets"]').contains("Emne").click();
