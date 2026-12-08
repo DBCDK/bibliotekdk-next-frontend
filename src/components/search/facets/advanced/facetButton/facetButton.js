@@ -1,5 +1,5 @@
 import styles from "./facetButton.module.css";
-import Button from "@/components/base/button/Button";
+import { FilterButton } from "@/components/search/filterButton/FilterButton";
 import { useModal } from "@/components/_modal";
 import { useFacets } from "@/components/search/advancedSearch/useFacets";
 import Translate from "@/components/base/translate";
@@ -22,10 +22,10 @@ export function FacetButton({ cql, isLoading }) {
 
   return (
     <div className={count > 0 ? styles.buttonWrap : styles.counterwrap}>
-      <Button
-        type="secondary"
-        size="medium"
+      <FilterButton
         className={styles.facetbutton}
+        count={count.toString()}
+        isLoading={isLoading}
         onClick={() => {
           modal.push("mobileFacets", {
             cql,
@@ -33,32 +33,7 @@ export function FacetButton({ cql, isLoading }) {
             draftQuickFilters: selectedQuickFilters,
           });
         }}
-      >
-        <Text
-          tag="span"
-          type="text1"
-          skeleton={isLoading}
-          dataCy={"result-row-laanemuligheder-wrap"}
-        >
-          {Translate({
-            context: "search",
-            label: count > 0 ? "filters" : "filter",
-          })}
-        </Text>
-        {count > 0 && (
-          <>
-            <Text
-              tag="span"
-              type="text1"
-              skeleton={isLoading}
-              dataCy={"result-row-laanemuligheder-wrap"}
-              className={styles.count}
-            >
-              {count}
-            </Text>
-          </>
-        )}
-      </Button>
+      />
       {count > 0 && (
         <Link
           onClick={() => {
