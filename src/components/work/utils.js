@@ -82,7 +82,7 @@ function getPageDescription(work) {
     manifestationMaterialTypeFactory(work?.manifestations?.all);
 
   const types = materialTypesArray?.map(
-    (matArray) => matArray[0]?.specificDisplay,
+    (matArray) => matArray[0]?.specificDisplay
   );
 
   const typesString =
@@ -119,7 +119,7 @@ export function useRelevantAccessesForOrderPage(selectedPids) {
     selectedPids &&
       manifestationFragments.manifestationsForAccessFactory({
         pid: selectedPids,
-      }),
+      })
   );
 
   const manifestations = manifestationsResponse?.data?.manifestations;
@@ -136,7 +136,7 @@ export function useRelevantAccessesForOrderPage(selectedPids) {
       manifestationsResponse?.data?.manifestations,
       manifestations,
       hasDigitalAccess,
-    ],
+    ]
   );
 
   const allowedAccessesByTypeName = useMemo(
@@ -145,7 +145,7 @@ export function useRelevantAccessesForOrderPage(selectedPids) {
       manifestationsResponse?.data?.manifestations,
       manifestations,
       hasDigitalAccess,
-    ],
+    ]
   );
 
   return {
