@@ -1,5 +1,4 @@
-// TODO: Skipped until the stories mock holdings.publicLibraries, which the localizations now use
-describe.skip("Localizations", () => {
+describe("Localizations", () => {
   function openLocalizationsFlow() {
     cy.contains("a", "Se hvor den er hjemme", { timeout: 15000 })
       .should("be.visible")
@@ -65,8 +64,25 @@ describe.skip("Localizations", () => {
     cy.contains("Test Agency", { timeout: 10000 }).click();
 
     cy.contains("Ikke på hylden");
-    cy.contains(
-      "Materialet findes på Materiale hotel, hvor der ikke er publikumsadgang, og skal derfor bestilles."
-    );
+    cy.contains("Materialet findes et sted uden publikumsadgang.");
+  });
+
+  it("Show partial result when some agencies have not answered", () => {
+    cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
+    cy.contains("Localizations", { timeout: 15000 }).should("exist");
+    openLocalizationsFlow();
+
+    cy.contains("BalleRipRapRup", { timeout: 10000 })
+      .parent()
+      .contains("Hjemme på 3 afdelinger");
+    cy.contains("Test Agency")
+      .parent()
+      .contains("Hjemme på én eller flere afdelinger");
+
+    cy.contains("Grullinger").parent().should("not.contain", "Hjemme");
+    cy.contains("Grullinger").click();
+    cy.contains("Grull Ly", { timeout: 10000 })
+      .parent()
+      .contains("1 på hylden");
   });
 });

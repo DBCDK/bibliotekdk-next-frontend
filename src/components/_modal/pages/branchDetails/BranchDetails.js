@@ -277,7 +277,11 @@ export default function BranchDetails({ context }) {
           Status
         </Title>
         <div aria-hidden={true} className={styles.padding_element_pt_two} />
-        <BranchDetailsStatus branch={branch} pids={pids} />
+        <BranchDetailsStatus
+          branch={branch}
+          pids={pids}
+          isLoading={holdingsIsLoading}
+        />
       </LocalizationsBase.Information>
       {!branchDetailsLoading &&
       (!branch?.pickupAllowed ||
@@ -337,10 +341,16 @@ export default function BranchDetails({ context }) {
         <Title type={"title6"} className={cx(styles.about_the_branch)}>
           {Translate({ context: "localizations", label: "about_the_branch" })}
         </Title>
-        <OpeningHours singleBranch={branch} />
-        <Address singleBranch={branch} />
-        <ContactInformation singleBranch={branch} />
-        <BranchWebSiteUrl singleBranch={branch} />
+        {holdingsIsLoading ? (
+          <Text type="text2" skeleton={true} lines={4} />
+        ) : (
+          <>
+            <OpeningHours singleBranch={branch} />
+            <Address singleBranch={branch} />
+            <ContactInformation singleBranch={branch} />
+            <BranchWebSiteUrl singleBranch={branch} />
+          </>
+        )}
       </LocalizationsBase.Information>
     </LocalizationsBase>
   );

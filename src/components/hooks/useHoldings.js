@@ -210,6 +210,13 @@ function getBranchMappings(branch, agency) {
   };
 }
 
+/**
+ * Only waits for the complete holdings when the agency is missing or incomplete in the first response.
+ */
+function isAgencyLoading(isLoading, agency) {
+  return isLoading && !(agency && !agency.incomplete);
+}
+
 function findAgency(data, agencyId) {
   return data?.agencies?.find((entry) => entry.agencyId === agencyId);
 }
@@ -331,7 +338,7 @@ export function useHoldingsForAgency({ agencyId, workId, pids }) {
 
   return {
     ...agencyMappings,
-    isLoading,
+    isLoading: isAgencyLoading(isLoading, agency),
   };
 }
 
@@ -409,6 +416,7 @@ export function useHoldingsForBranches({ agencyId, workId, pids }) {
     complete: true,
   });
   const agency = useMemo(() => findAgency(data, agencyId), [data, agencyId]);
+  const agencyIsLoading = isAgencyLoading(isLoading, agency);
 
   // publicLibraries only has the branches that own the material, so we fetch all branches of the agency
   const { data: agencyBranches, isLoading: agencyBranchesIsLoading } = useData(
@@ -416,7 +424,7 @@ export function useHoldingsForBranches({ agencyId, workId, pids }) {
   );
 
   const branches = useMemo(() => {
-    if (isLoading || agencyBranchesIsLoading) {
+    if (agencyIsLoading || agencyBranchesIsLoading) {
       return undefined;
     }
     const withHoldings =
@@ -438,9 +446,15 @@ export function useHoldingsForBranches({ agencyId, workId, pids }) {
     return [...withHoldings, ...withoutHoldings].sort((a, b) =>
       a.name.localeCompare(b.name, "da")
     );
-  }, [isLoading, agencyBranchesIsLoading, agency, agencyBranches, agencyId]);
+  }, [
+    agencyIsLoading,
+    agencyBranchesIsLoading,
+    agency,
+    agencyBranches,
+    agencyId,
+  ]);
 
-  return { branches, isLoading: isLoading || agencyBranchesIsLoading };
+  return { branches, isLoading: agencyIsLoading || agencyBranchesIsLoading };
 }
 
 /**
@@ -456,14 +470,15 @@ export function useHoldingsForBranch({ branchId, agencyId, workId, pids }) {
   const { data: branchData, isLoading: branchIsLoading } = useData(
     branchId && pids?.length > 0 && branchHoldings({ branchId, pids })
   );
+  const agency = useMemo(() => findAgency(data, agencyId), [data, agencyId]);
+  const agencyIsLoading = isAgencyLoading(isLoading, agency);
 
   const branch = useMemo(() => {
     const details = branchData?.branches?.result?.[0];
-    if (isLoading || !details) {
+    if (agencyIsLoading || !details) {
       return undefined;
     }
     const { holdings, ...branchDetails } = details;
-    const agency = findAgency(data, agencyId);
     const publicLibrariesBranch = agency?.branches?.find(
       (entry) => entry.branchId === branchId
     );
@@ -486,7 +501,7 @@ export function useHoldingsForBranch({ branchId, agencyId, workId, pids }) {
         )
       ),
     };
-  }, [isLoading, branchData, data, agencyId, branchId]);
+  }, [agencyIsLoading, branchData, agency, branchId]);
 
-  return { branch, isLoading: isLoading || branchIsLoading };
+  return { branch, isLoading: agencyIsLoading || branchIsLoading };
 }

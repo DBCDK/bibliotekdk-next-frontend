@@ -15,6 +15,8 @@ import {
   useHoldingsForBranches,
 } from "@/components/hooks/useHoldings";
 
+const SKELETON_COUNT = 5;
+
 /**
  * {@link SpecificInformationOnAgency} presents Agency information for {@link BranchLocalizations}
  * @param {Object} props
@@ -108,18 +110,20 @@ export default function BranchLocalizations({ context, modal }) {
       </LocalizationsBase.Information>
 
       <LocalizationsBase.List>
-        {branchesKnownStatus?.map((branch, index) => (
-          <li key={JSON.stringify(branch.branchId + "-" + index)}>
-            <BranchLocalizationItem
-              context={context}
-              branchId={branch.branchId}
-              agencyId={branch.agencyId}
-              pids={pids}
-              modal={modal}
-              manifestations={context.manifestations}
-            />
-          </li>
-        ))}
+        {(branchesKnownStatus ?? Array(SKELETON_COUNT).fill()).map(
+          (branch, index) => (
+            <li key={JSON.stringify(branch?.branchId + "-" + index)}>
+              <BranchLocalizationItem
+                context={context}
+                branchId={branch?.branchId}
+                agencyId={agencyId}
+                pids={pids}
+                modal={modal}
+                manifestations={context.manifestations}
+              />
+            </li>
+          )
+        )}
       </LocalizationsBase.List>
       {/* Status when there are no branchesWithKnownStatus */}
       {isEmpty(branchesKnownStatus) && !isEmpty(branchesUnknownStatus) && (

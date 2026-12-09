@@ -1290,6 +1290,97 @@ const BRANCH_11 = {
   temporarilyClosed: false,
 };
 
+// holdings.publicLibraries - all queried fields are set, since the automocker otherwise invents values
+function publicLibrariesBranch(branch, holdings) {
+  return {
+    branchId: branch.branchId,
+    branch: { name: branch.name, type: branch.branchType },
+    status: null,
+    onShelfCount: null,
+    restriction: null,
+    ...holdings,
+  };
+}
+
+function publicLibrariesAgency(agency) {
+  return {
+    agencyId: null,
+    incomplete: false,
+    agency: null,
+    status: null,
+    copyCount: null,
+    onShelfBranchCount: null,
+    restriction: null,
+    expectedAvailable: null,
+    branches: [],
+    ...agency,
+  };
+}
+
+const PUBLIC_LIBRARIES_AGENCIES = [
+  publicLibrariesAgency({
+    agencyId: BRANCH_5.agencyId,
+    agency: { name: BRANCH_5.agencyName, lookupUrl: BRANCH_5.branchWebsiteUrl },
+    status: "ON_SHELF",
+    copyCount: 5,
+    onShelfBranchCount: 3,
+    branches: [
+      publicLibrariesBranch(BRANCH_5, { status: "ON_SHELF", onShelfCount: 2 }),
+      publicLibrariesBranch(BRANCH_5_1, { status: "NOT_ON_SHELF" }),
+      publicLibrariesBranch(BRANCH_5_3, {
+        status: "ON_SHELF_RESTRICTED",
+        restriction: "NOT_FOR_LOAN",
+      }),
+      publicLibrariesBranch(BRANCH_5_4, {
+        status: "ON_SHELF_RESTRICTED",
+        restriction: "OWN_USERS_ONLY",
+        onShelfCount: 1,
+      }),
+      publicLibrariesBranch(BRANCH_5_5, { status: "UNKNOWN" }),
+    ],
+  }),
+  publicLibrariesAgency({
+    agencyId: BRANCH_11.agencyId,
+    agency: {
+      name: BRANCH_11.agencyName,
+      lookupUrl: BRANCH_11.branchWebsiteUrl,
+    },
+    status: "ON_SHELF",
+    copyCount: 2,
+    onShelfBranchCount: 1,
+    branches: [
+      publicLibrariesBranch(BRANCH_11, { status: "NOT_ON_SHELF" }),
+      {
+        branchId: "898869",
+        branch: null,
+        status: "ON_SHELF",
+        onShelfCount: 1,
+        restriction: null,
+      },
+    ],
+  }),
+  // Has not answered, not even in the complete response, so it is served from pre-computed data
+  publicLibrariesAgency({
+    agencyId: BRANCH_6.agencyId,
+    incomplete: true,
+    agency: { name: BRANCH_6.agencyName, lookupUrl: BRANCH_6.branchWebsiteUrl },
+    status: "ON_SHELF",
+    copyCount: 1,
+    onShelfBranchCount: 1,
+    branches: [
+      publicLibrariesBranch(BRANCH_6, { status: "ON_SHELF", onShelfCount: 1 }),
+    ],
+  }),
+];
+
+const PUBLIC_LIBRARIES = ({ variables }) => ({
+  incomplete: true,
+  groups: (variables?.mergePids
+    ? [variables.id]
+    : variables?.id?.map((id) => [id]) ?? []
+  ).map((ids) => ({ ids, agencies: PUBLIC_LIBRARIES_AGENCIES })),
+});
+
 // A user with some agencies
 const USER_1 = {
   name: "Some Name",
@@ -1985,6 +2076,7 @@ export default function automock_utils() {
     BRANCH_10,
     BRANCH_10_1,
     BRANCH_11,
+    PUBLIC_LIBRARIES,
     USER_1,
     USER_2,
     USER_3,

@@ -34,6 +34,7 @@ const {
   BRANCH_10,
   BRANCH_10_1,
   BRANCH_11,
+  PUBLIC_LIBRARIES,
   DEFAULT_STORY_PARAMETERS,
   ALL_WORKS,
   ALL_MANIFESTATIONS,
@@ -154,6 +155,9 @@ const LocalizationsBaseFlowStory = merge({}, DEFAULT_STORY_PARAMETERS, {
           work: ({ variables }) => {
             return ALL_WORKS.find((w) => w.workId === variables?.workId);
           },
+        },
+        Holdings: {
+          publicLibraries: PUBLIC_LIBRARIES,
         },
       },
     },

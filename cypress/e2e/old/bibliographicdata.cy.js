@@ -18,8 +18,7 @@ describe("bibliographic data", () => {
     cy.contains("Kopier link til udgave");
   });
 
-  // TODO: Skipped until the story mocks holdings.publicLibraries, which the localizations link now uses
-  it.skip("Full manifestation - check localizationlink", () => {
+  it("Full manifestation - check localizationlink", () => {
     cy.visit("/iframe.html?id=work-bibliographic-data--full-manifestation");
 
     cy.contains("Se hvor den er hjemme");

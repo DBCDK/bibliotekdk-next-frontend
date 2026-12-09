@@ -1132,7 +1132,7 @@
         "en": "The material is currently not on the shelf at these libraries. We expect it to be back at one of the libraries \u003Cbr/\u003E \u003Cb\u003E%s\u003C/b\u003E."
       },
       "message_unlisted_at_1_branch": {
-        "da": "Materialet findes \u00e9t sted uden publikumsadgang.",
+        "da": "Materialet findes et sted uden publikumsadgang.",
         "en": "The material is located at one place without public access."
       },
       "message_unlisted_at_branches": {

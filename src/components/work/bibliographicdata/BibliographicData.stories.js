@@ -10,7 +10,12 @@ const exportedObject = {
 
 export default exportedObject;
 
-const { DEFAULT_STORY_PARAMETERS, useMockLoanerInfo } = automock_utils();
+const {
+  DEFAULT_STORY_PARAMETERS,
+  useMockLoanerInfo,
+  WORK_1,
+  PUBLIC_LIBRARIES,
+} = automock_utils();
 
 /**
  * Returns bibliographic data component
@@ -142,6 +147,10 @@ const FullManifestationStory = merge({}, DEFAULT_STORY_PARAMETERS, {
               ],
             };
           },
+          work: () => WORK_1,
+        },
+        Holdings: {
+          publicLibraries: PUBLIC_LIBRARIES,
         },
       },
     },
