@@ -1,6 +1,16 @@
 const nextjsBaseUrl = Cypress.env("nextjsBaseUrl");
 const fbiApiPath = Cypress.env("fbiApiPath");
 
+function mockFfuLibrarySearch() {
+  cy.fixture("librarySearchFfu.json").then((fixture) => {
+    cy.intercept("POST", fbiApiPath, (req) => {
+      if (req.body?.query?.includes("LibraryFragmentsSearch")) {
+        req.reply(fixture);
+      }
+    });
+  });
+}
+
 describe(`Different ways to open login modal with library that has borrowerCheck `, () => {
   //TODO fix with https://dbcjira.atlassian.net/browse/BIBDK2021-2027
   it("Plain login from login button in header", () => {
@@ -43,6 +53,7 @@ describe(`Different ways to open login modal with library that has borrowerCheck
 
 describe(`Different ways to open login modal with a (FFU) library that does NOT have borrowerCheck`, () => {
   it("Plain login from login button in header not supported & back button leads back to pick up branch search", () => {
+    mockFfuLibrarySearch();
     cy.visit(nextjsBaseUrl);
     cy.consentAllowAll();
     cy.get("[data-cy=header-link-login]").should("be.visible").click();
@@ -60,6 +71,7 @@ describe(`Different ways to open login modal with a (FFU) library that does NOT 
   });
 
   it("Retriever login not supported & back button leads back to pick up branch search", () => {
+    mockFfuLibrarySearch();
     cy.fixture("articlepublicdata.json").then((fixture) => {
       cy.intercept("POST", `${fbiApiPath}`, (req) => {
         if (req?.body?.variables?.workId === "work-of:870971-tsart:39160846") {
