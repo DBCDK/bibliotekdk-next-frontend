@@ -154,53 +154,6 @@ const LocalizationsBaseFlowStory = merge({}, DEFAULT_STORY_PARAMETERS, {
           work: ({ variables }) => {
             return ALL_WORKS.find((w) => w.workId === variables?.workId);
           },
-          localizationsWithHoldings: () => {
-            return {
-              count: 4,
-              agencies: [
-                {
-                  agencyId: "789120",
-                  holdingItem: {
-                    localizationPid: "some-pid-10",
-                    codes: "12312",
-                    localIdentifier: "214123",
-                  },
-                },
-                {
-                  agencyId: "765430",
-                  holdingItem: {
-                    localizationPid: "some-pid-10",
-                    codes: "12312",
-                    localIdentifier: "214123",
-                  },
-                },
-                {
-                  agencyId: "800010",
-                  holdingItem: {
-                    localizationPid: "some-pid-10",
-                    codes: "12312",
-                    localIdentifier: "214123",
-                  },
-                },
-                {
-                  agencyId: "891230",
-                  holdingItem: {
-                    localizationPid: "some-pid-10",
-                    codes: "12312",
-                    localIdentifier: "214123",
-                  },
-                },
-                {
-                  agencyId: "898760",
-                  holdingItem: {
-                    localizationPid: "some-pid-10",
-                    codes: "12312",
-                    localIdentifier: "214123",
-                  },
-                },
-              ],
-            };
-          },
         },
       },
     },

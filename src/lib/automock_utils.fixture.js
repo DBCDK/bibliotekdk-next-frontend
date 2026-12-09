@@ -2,11 +2,16 @@
 import { useId, useMemo } from "react";
 import { AccessEnum } from "@/lib/enums";
 import { dateObjectToDateOnlyString } from "@/utils/datetimeConverter";
-import {
-  BranchTypeEnum,
-  HoldingStatusEnum,
-} from "@/components/hooks/useHandleAgencyAccessData";
 import useLoanerInfo from "@/components/hooks/user/useLoanerInfo";
+
+const HoldingStatusEnum = Object.freeze({
+  ON_SHELF: "OnShelf",
+});
+
+const BranchTypeEnum = Object.freeze({
+  MAIN_LIBRARY: "hovedbibliotek",
+  BRANCH: "filial",
+});
 
 const TODAY = dateObjectToDateOnlyString(new Date());
 const TOMORROW = dateObjectToDateOnlyString(

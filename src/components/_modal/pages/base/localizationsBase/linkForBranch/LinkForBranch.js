@@ -12,7 +12,7 @@ import Translate from "@/components/base/translate";
  * @returns {JSX.Element}
  */
 export function LinkForBranch({ library, textType = "text2" }) {
-  const lookupUrl = library?.holdings?.lookupUrl;
+  const lookupUrl = library?.lookupUrl;
 
   return lookupUrl ? (
     <IconLink

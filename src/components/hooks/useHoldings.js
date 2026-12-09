@@ -1,380 +1,492 @@
-import { useData, useFetcherWithCache } from "@/lib/api/api";
-import { holdingsForAgency } from "@/lib/api/branches.fragments";
+import { useData } from "@/lib/api/api";
+import * as workFragments from "@/lib/api/work.fragments";
+import {
+  branchesByQuery,
+  branchesHighlightsByAgency,
+  branchHoldings,
+} from "@/lib/api/branches.fragments";
+import { getLibraryType, LibraryTypeEnum } from "@/lib/utils";
 import { dateToShortDate } from "@/utils/datetimeConverter";
+import { useMemo } from "react";
+import groupBy from "lodash/groupBy";
 import uniq from "lodash/uniq";
-import { useEffect, useMemo, useState } from "react";
 import Translate from "@/components/base/translate";
 
 import * as localizationsFragments from "@/lib/api/localizations.fragments";
 
+const BIBDK_AGENCY_ID = "190101";
+
 export const HoldingStatusEnum = Object.freeze({
   ON_SHELF: "ON_SHELF",
-  ON_SHELF_NOT_FOR_LOAN: "ON_SHELF_NOT_FOR_LOAN",
+  ON_SHELF_RESTRICTED: "ON_SHELF_RESTRICTED",
   NOT_ON_SHELF: "NOT_ON_SHELF",
-  NOT_OWNED: "NOT_OWNED",
-  UNKNOWN_MATERIAL: "UNKNOWN_MATERIAL",
-  UNKNOWN_STATUS: "UNKNOWN_STATUS",
+  UNKNOWN: "UNKNOWN",
 });
 
-function getAvailabilityScore(holdings) {
-  const isLoanRestricted = getIsLoanRestricted(holdings);
-  if (holdings?.status === HoldingStatusEnum.ON_SHELF) {
-    if (isLoanRestricted) {
-      return 3;
-    }
-    return 1;
-  }
-  if (holdings?.status === HoldingStatusEnum.ON_SHELF_NOT_FOR_LOAN) {
-    return 3;
-  }
-  if (holdings?.status === HoldingStatusEnum.NOT_ON_SHELF) {
-    if (holdings?.expectedBranchReturnDate || holdings?.items?.length > 0) {
-      return 2;
-    }
-    return 4;
-  }
-  if (holdings?.status === HoldingStatusEnum.NOT_OWNED) {
-    return 5;
-  }
-  if (holdings?.status === HoldingStatusEnum.UNKNOWN_MATERIAL) {
-    return 6;
-  }
-  if (holdings?.status === HoldingStatusEnum.UNKNOWN_STATUS) {
-    return 6;
-  }
-  return 6;
-}
-
-function getIsLoanRestricted(holdings) {
-  return (
-    holdings?.items?.length > 0 &&
-    holdings?.items?.every?.((item) => item.loanRestriction === "G")
-  );
-}
-
-function getLampSrc(holdings) {
-  const isLoanRestricted = getIsLoanRestricted(holdings);
-
-  if (holdings?.status === HoldingStatusEnum.ON_SHELF) {
-    if (isLoanRestricted) {
-      return "status__green_nofill.svg";
-    }
-    return "status__green.svg";
-  }
-  if (holdings?.status === HoldingStatusEnum.ON_SHELF_NOT_FOR_LOAN) {
-    return "status__red.svg";
-  }
-  if (holdings?.status === HoldingStatusEnum.NOT_ON_SHELF) {
-    if (holdings?.expectedBranchReturnDate || holdings?.items?.length > 0) {
-      return "status__yellow.svg";
-    }
-    return "status__red.svg";
-  }
-  if (holdings?.status === HoldingStatusEnum.NOT_OWNED) {
-    return "status__red.svg";
-  }
-  if (holdings?.status === HoldingStatusEnum.UNKNOWN_MATERIAL) {
-    return "status__grey.svg";
-  }
-  if (holdings?.status === HoldingStatusEnum.UNKNOWN_STATUS) {
-    return "status__grey.svg";
-  }
-  return "status__grey.svg";
-}
-
-function getBranchHoldingsMessage(branch) {
-  const isLoanRestricted = getIsLoanRestricted(branch?.holdings);
-
-  const numItemsOnShelf =
-    branch?.holdings?.status === HoldingStatusEnum.ON_SHELF &&
-    branch?.holdings?.items?.filter?.((item) => item.status === "ONSHELF")
-      ?.length;
-
-  const numItemsNotForLoan =
-    branch?.holdings?.status === HoldingStatusEnum.ON_SHELF_NOT_FOR_LOAN &&
-    branch?.holdings?.items?.filter?.((item) => item.status === "NOTFORLOAN")
-      ?.length;
-
-  const numItems = numItemsOnShelf || numItemsNotForLoan;
-
-  let holdingsMessage = Translate({
-    context: "holdings",
-    label: `message_${branch?.holdings?.status}${
-      (branch?.holdings?.status === HoldingStatusEnum.ON_SHELF ||
-        branch?.holdings?.status === HoldingStatusEnum.ON_SHELF_NOT_FOR_LOAN) &&
-      isLoanRestricted
-        ? "_IS_LOAN_RESTRICTED"
-        : ""
-    }${
-      branch?.holdings?.status === HoldingStatusEnum.NOT_ON_SHELF &&
-      (branch?.holdings?.expectedBranchReturnDate ||
-        branch?.holdings?.items?.length > 0)
-        ? "_HAS_RETURN_DATE"
-        : ""
-    }`,
-    vars: branch?.holdings?.expectedBranchReturnDate && [
-      dateToShortDate(branch?.holdings?.expectedBranchReturnDate),
-    ],
-  });
-
-  return numItems > 0
-    ? `${numItems} ${holdingsMessage?.toLowerCase()}`
-    : holdingsMessage;
-}
-
-function getLocations(branch) {
-  if (!branch?.holdings?.items?.length) {
-    return;
-  }
-  return uniq(
-    branch?.holdings?.items?.map((item) =>
-      [item?.department, item?.location, item?.subLocation]
-        .filter((entry) => !!entry)
-        .join(" > ")
-    )
-  );
-}
-
-// The initial state for checking inter library loan
-const initialCheckInterLibraryState = {
-  allowIll: false,
-  allowOwnUsers: false,
-  numChecked: 0,
-  illConfirmed: false,
-  loanRestrictedAgencies: [],
-};
+export const RestrictionStatusEnum = Object.freeze({
+  NOT_FOR_LOAN: "NOT_FOR_LOAN",
+  NO_AUTOMATIC_ILL: "NO_AUTOMATIC_ILL",
+  COPY_INSTEAD_OF_LOAN: "COPY_INSTEAD_OF_LOAN",
+  SUPERVISED_READING_ROOM_ONLY: "SUPERVISED_READING_ROOM_ONLY",
+  BEING_ACQUIRED: "BEING_ACQUIRED",
+  ON_SITE_USE_ONLY: "ON_SITE_USE_ONLY",
+  OWN_USERS_ONLY: "OWN_USERS_ONLY",
+  UNKNOWN: "UNKNOWN",
+});
 
 /**
- * Custom hook to check interlibrary loan (ILL) availability for a given set of PIDs.
- *
- * The ILL field generated by JED in `manifestation.access` is not always reliable.
- * A more accurate approach is to check localizations and holdings.
- *
- * However, this method is significantly slower, so we optimize performance
- * by stopping additional requests as soon as we determine whether ILL is supported.
+ * Lamp and message for a status and restriction from the publicLibraries holdings.
+ * Shared by agencies and branches. onShelfText is what we say about what is on the shelf,
+ * e.g. "Hjemme på 2 afdelinger" for an agency or "2 på hylden" for a branch.
+ * ownedByAgency tells if the agency owns the material, when a branch has no status.
  */
-export function useCheckInterLibraryLoan({ pids }) {
-  const fetcher = useFetcherWithCache();
-  const [state, setState] = useState(initialCheckInterLibraryState);
+function getStatusMappings(
+  { status, restriction } = {},
+  onShelfText,
+  ownedByAgency
+) {
+  const { ON_SHELF, ON_SHELF_RESTRICTED, NOT_ON_SHELF, UNKNOWN } =
+    HoldingStatusEnum;
+  const { OWN_USERS_ONLY, NOT_FOR_LOAN } = RestrictionStatusEnum;
 
-  // Filter valid PIDs
-  const filteredPids = pids?.filter((pid) => typeof pid === "string") || [];
-
-  // Fetch agencies that own the materials
-  const { data, isLoading: localizationsLoading } = useData(
-    filteredPids.length > 0 &&
-      localizationsFragments.localizationsAgencies({ pids: filteredPids })
-  );
-
-  // This useEffect is called, when agency data changes
-  useEffect(() => {
-    if (!data?.localizations?.agencies?.length) {
-      return;
-    }
-
-    // Reset state when data changes
-    setState(initialCheckInterLibraryState);
-
-    let aborted = false;
-    const chunkSize = 5;
-    const agencies = data.localizations.agencies.map((a) => a.agencyId);
-
-    // Will fetch holdings for all the agencies incrementally, until
-    // ILL support has been verified, or there are no more agencies to fetch holdings for
-    const fetchInChunks = async () => {
-      let allowIll = state.allowIll;
-      let allowOwnUsers = state.allowOwnUsers;
-      let numChecked = state.numChecked;
-      let loanRestrictedAgencies = [];
-
-      for (let i = 0; i < agencies.length; i += chunkSize) {
-        if (aborted) {
-          return;
-        }
-        const chunk = agencies.slice(i, i + chunkSize);
-
-        // Fetch holdings for the current batch of agencies
-        const results = await Promise.all(
-          chunk.map(async (agencyId) => {
-            try {
-              const { data } = await fetcher(
-                holdingsForAgency({ agencyId, pids: filteredPids })
-              );
-              let chunkAllowIll = false;
-              let chunkAllowOwnUsers = false;
-
-              // Check if the agency allow for ILL, based on its holdings
-              data?.branches?.result?.forEach((branch) => {
-                // Only lends out to own users
-                const isLoanRestricted = getIsLoanRestricted(branch?.holdings);
-                if (isLoanRestricted) {
-                  chunkAllowOwnUsers = true;
-                } else if (
-                  branch?.holdings?.status ===
-                    HoldingStatusEnum.UNKNOWN_STATUS ||
-                  branch?.holdings?.status === HoldingStatusEnum.ON_SHELF ||
-                  (branch?.holdings?.status ===
-                    HoldingStatusEnum.NOT_ON_SHELF &&
-                    branch?.holdings?.expectedAgencyReturnDate) ||
-                  branch?.holdings?.unlistedBranchItems?.length > 0
-                ) {
-                  chunkAllowIll = true;
-                }
-              });
-
-              return {
-                agency: data?.branches?.result?.[0],
-                chunkAllowIll,
-                chunkAllowOwnUsers,
-              };
-            } catch {
-              return { chunkAllowIll: false, chunkAllowOwnUsers: false };
-            }
-          })
-        );
-
-        results.forEach((res) => {
-          numChecked++;
-          if (!res) {
-            return;
-          }
-          allowIll = allowIll || res.chunkAllowIll;
-          allowOwnUsers = allowOwnUsers || res.chunkAllowOwnUsers;
-          if (!res.chunkAllowIll && res.chunkAllowOwnUsers) {
-            loanRestrictedAgencies.push(res.agency);
-          }
-        });
-
-        if (allowIll) {
-          break;
-        }
-      }
-
-      if (!aborted) {
-        setState({
-          allowIll,
-          allowOwnUsers,
-          numChecked,
-          loanRestrictedAgencies,
-        });
-      }
-    };
-
-    fetchInChunks();
-
-    return () => (aborted = true);
-  }, [data]);
+  let src, alt, message;
+  if (status === ON_SHELF) {
+    src = "status__green.svg";
+    alt = "lamp_alt_ON_SHELF";
+    message = onShelfText;
+  } else if (status === ON_SHELF_RESTRICTED && restriction === OWN_USERS_ONLY) {
+    src = "status__green_nofill.svg";
+    alt = "lamp_alt_ON_SHELF";
+    message =
+      onShelfText +
+      Translate({ context: "localizations", label: "home_loan_restricted" });
+  } else if (status === ON_SHELF_RESTRICTED && restriction === NOT_FOR_LOAN) {
+    src = "status__red.svg";
+    alt = "lamp_alt_NOT_OWNED";
+    message =
+      onShelfText +
+      Translate({ context: "localizations", label: "home_not_for_loan" });
+  } else if (status === ON_SHELF_RESTRICTED) {
+    const limitedAccess = Translate({
+      context: "order",
+      label: "own-users-only",
+    });
+    src = "status__red.svg";
+    alt = "lamp_alt_NOT_OWNED";
+    message = `${onShelfText}. ${limitedAccess}`;
+  } else if (status === NOT_ON_SHELF) {
+    src = "status__yellow.svg";
+    alt = "lamp_alt_NOT_ON_SHELF";
+    message = Translate({
+      context: "localizations",
+      label: "order_now_pickup_at_some_point",
+    });
+  } else if (status === UNKNOWN) {
+    src = "status__grey.svg";
+    alt = "lamp_alt_UNKNOWN_STATUS";
+    message = Translate({
+      context: "localizations",
+      label: "agency_shelf_status_unknown",
+    });
+  } else if (ownedByAgency) {
+    // The agency owns the material, but this branch does not
+    src = "status__red.svg";
+    alt = "lamp_alt_NOT_OWNED";
+    message = Translate({ context: "holdings", label: "message_NOT_ON_SHELF" });
+  } else {
+    // No status means it is not in the publicLibraries holdings, i.e. it does not own the material
+    src = "status__red.svg";
+    alt = "lamp_alt_NOT_OWNED";
+    message = Translate({ context: "holdings", label: "message_NOT_OWNED" });
+  }
 
   return {
-    allowIll: state.allowIll,
-    allowOwnUsers: state.allowOwnUsers,
-    numCheckedAgencies: state.numChecked,
-    totalAgencies: data?.localizations?.agencies?.length || 0,
-    loanRestrictedAgencies: state?.loanRestrictedAgencies,
-    isLoading:
-      localizationsLoading ||
-      (!state.allowIll &&
-        state.numChecked < (data?.localizations?.agencies?.length || 0)),
+    lamp: { src, alt: Translate({ context: "holdings", label: alt }) },
+    message,
   };
 }
 
 /**
- *
+ * Places without public access, like book storage, are not shown as branches.
+ * They are either unknown in VIP or service points.
  */
-export function useHoldingsForAgency({ agencyId, pids }) {
-  const { data, isLoading } = useData(
-    agencyId && pids?.length > 0 && holdingsForAgency({ agencyId, pids })
-  );
+function isUnlistedBranch(branch) {
+  return !branch?.branch || branch.branch.type === "servicepunkt";
+}
 
-  // Parse branches, and augment with holdings message and lamp color
-  const branches = useMemo(() => {
-    return data?.branches?.result
-      ?.filter((branch) => branch.branchType !== "servicepunkt")
-      ?.map((branch) => {
-        return {
-          ...branch,
-          holdingsMessage: getBranchHoldingsMessage(branch),
-          holdingsLamp: {
-            src: getLampSrc(branch?.holdings),
-            alt: Translate({
-              context: "holdings",
-              label: `lamp_alt_${branch?.holdings?.status}`,
-            }),
-          },
-          locations: getLocations(branch),
-          sortScore: getAvailabilityScore(branch?.holdings),
-          isLoanRestricted: getIsLoanRestricted(branch?.holdings),
-        };
-      });
-  }, [data?.branches?.result]);
+/**
+ * Maps an agency from the publicLibraries holdings to what the agency row shows.
+ */
+function getAgencyMappings(agency) {
+  const agencyId = agency?.agencyId;
+  const onShelfBranchCount = agency?.onShelfBranchCount ?? 0;
 
-  // Sort by availability
-  const branchesByAvailability = useMemo(() => {
-    const sorted = [...(branches || [])];
-    sorted.sort((a, b) => a.sortScore - b.sortScore);
-    return sorted;
-  }, [branches]);
+  // "Hjemme på 2 afdelinger", "Hjemme på én afdeling" or just "Hjemme"
+  let home = Translate({
+    context: "localizations",
+    label: "home_no_branch_specified",
+  });
+  if (onShelfBranchCount > 0) {
+    const several = onShelfBranchCount > 1;
+    const isDanishPublicLibrary =
+      getLibraryType(agencyId) === LibraryTypeEnum.DANISH_PUBLIC_LIBRARY;
+    const homeAt = Translate({
+      context: "localizations",
+      label: several ? "home_at_branches" : "home_at_1_branch",
+      vars: [onShelfBranchCount],
+    });
+    const branches = Translate({
+      context: "localizations",
+      label: !isDanishPublicLibrary
+        ? "or_more_branches"
+        : several
+        ? "branches"
+        : "branch",
+    });
+    home = `${homeAt} ${branches}`;
+  }
 
-  const agencyHoldingsLamp = branchesByAvailability?.[0]?.holdingsLamp;
+  const { lamp, message } = getStatusMappings(agency, home);
 
-  const branchesKnownStatus = useMemo(() => {
-    return branches?.filter(
-      (branch) => branch?.holdings?.status !== HoldingStatusEnum.UNKNOWN_STATUS
-    );
-  }, [branches]);
-  const branchesUnknownStatus = useMemo(() => {
-    return branches?.filter(
-      (branch) => branch?.holdings?.status === HoldingStatusEnum.UNKNOWN_STATUS
-    );
-  }, [branches]);
+  // Places without public access are not in the branch list, so we tell how many there are
+  const unlistedCount = agency?.branches?.filter(isUnlistedBranch).length ?? 0;
 
   let agencyMessage;
-  const expectedAgencyReturnDate =
-    branchesByAvailability?.[0]?.holdings?.expectedAgencyReturnDate &&
-    branchesByAvailability?.[0]?.holdings?.expectedAgencyReturnDate !==
-      "never" &&
-    Translate({
-      context: "holdings",
-      label: "message_expectedAgencyReturnDate",
-      vars: [
-        dateToShortDate(
-          branchesByAvailability?.[0]?.holdings?.expectedAgencyReturnDate
-        ),
-      ],
-      renderAsHtml: true,
-    });
-
-  agencyMessage = expectedAgencyReturnDate;
-
-  const unlistedWithHoldings =
-    branchesByAvailability?.[0]?.holdings?.unlistedBranchItems?.filter?.(
-      (item) => item.status === "ONSHELF"
-    );
-  if (
-    branchesByAvailability?.[0]?.holdings?.status !==
-      HoldingStatusEnum.ON_SHELF &&
-    !expectedAgencyReturnDate &&
-    unlistedWithHoldings?.length > 0
-  ) {
+  if (agency?.expectedAvailable) {
     agencyMessage = Translate({
       context: "holdings",
-      label: "message_unlistedBranchItem",
-      vars: [unlistedWithHoldings?.[0]?.branchName],
+      label: "message_expectedAgencyReturnDate",
+      vars: [dateToShortDate(agency.expectedAvailable)],
       renderAsHtml: true,
+    });
+  } else if (unlistedCount > 0) {
+    agencyMessage = Translate({
+      context: "holdings",
+      label:
+        unlistedCount > 1
+          ? "message_unlisted_at_branches"
+          : "message_unlisted_at_1_branch",
+      vars: [unlistedCount],
     });
   }
 
-  const ownedByAgency =
-    branchesByAvailability?.[0]?.holdings?.ownedByAgency || 0;
   return {
-    agencyHoldingsLamp,
-    branches,
-    branchesKnownStatus,
-    branchesUnknownStatus,
-    branchesByAvailability,
-    expectedAgencyReturnDate,
+    agencyId,
+    name: agency && (agency.agency?.name ?? `MANGLER: navn (${agencyId})`),
+    agencyHoldingsLamp: lamp,
+    agencyAvailabilityMessage: message,
     agencyMessage,
-    isLoading,
-    ownedByAgency,
+    copyCount: agency?.copyCount,
+    lookupUrl: agency?.agency?.lookupUrl,
+    incomplete: agency?.incomplete,
   };
+}
+
+/**
+ * Maps a branch from the publicLibraries holdings to what the branch row shows.
+ */
+function getBranchMappings(branch, agency) {
+  const { branchId, status } = branch ?? {};
+  const onShelfCount = branch?.onShelfCount ?? 0;
+
+  // "2 på hylden" when we know the number of copies on the shelf, otherwise "På hylden"
+  const onShelf = Translate({ context: "holdings", label: "message_ON_SHELF" });
+  const onShelfText =
+    onShelfCount > 0 ? `${onShelfCount} ${onShelf.toLowerCase()}` : onShelf;
+
+  const { lamp, message } = getStatusMappings(
+    branch,
+    onShelfText,
+    !!agency?.status
+  );
+
+  return {
+    agencyId: agency?.agencyId,
+    branchId,
+    name: branch?.branch?.name ?? `MANGLER: navn (${branchId})`,
+    status,
+    holdingsLamp: lamp,
+    holdingsMessage: message,
+  };
+}
+
+function findAgency(data, agencyId) {
+  return data?.agencies?.find((entry) => entry.agencyId === agencyId);
+}
+
+/**
+ * The publicLibraries holdings that the other holdings hooks build on.
+ * With complete, it makes an extra call that waits for all agencies, when the first response is incomplete.
+ */
+function useHoldingsData({ workId, pids, complete = false }) {
+  // Check if this is a request for multiple pids, where the result is aggregated
+  // across multiple manifestations (merged result), or a request for a single pid, where
+  // we have an optimized way of fetching all manifestations in one request.
+  const mergePids = pids?.length > 1;
+
+  // When we are not merging, we need to fetch all physical pids in the work
+  const workData = useData(
+    workId && !mergePids && workFragments.cacheWork({ workId })
+  );
+
+  // And get list of pids for all physical manifestations
+  const allPhysicalPids = useMemo(
+    () =>
+      workData?.data?.work?.manifestations?.mostRelevant
+        ?.filter((m) => m.accessTypes.some((at) => at.code === "PHYSICAL"))
+        ?.map((m) => m.pid),
+    [workData?.data]
+  );
+
+  const pidsToFetch = mergePids ? pids : allPhysicalPids;
+  const variables = pidsToFetch?.length > 0 && {
+    agencyId: BIBDK_AGENCY_ID,
+    pids: pidsToFetch,
+    mergePids,
+  };
+  const completeQuery =
+    variables &&
+    localizationsFragments.holdingsPublicLibraries({
+      ...variables,
+      complete: true,
+    });
+
+  const {
+    data: maybeIncompleteData,
+    isLoading: isLoadingMaybeIncomplete,
+    isSlow,
+  } = useData(
+    variables &&
+      localizationsFragments.holdingsPublicLibraries({
+        ...variables,
+        complete: false,
+      })
+  );
+
+  // Is the data we fetched incomplete?
+  const incomplete =
+    maybeIncompleteData?.holdings?.publicLibraries?.incomplete === true;
+
+  // When data is incomplete, we make a call that waits up to 30 seconds.
+  const { data: dataComplete, isLoading: isLoadingComplete } = useData(
+    complete && incomplete && completeQuery
+  );
+
+  const isLoading =
+    workData.isLoading || isLoadingMaybeIncomplete || isLoadingComplete;
+  const data = dataComplete || maybeIncompleteData;
+
+  const group = mergePids
+    ? data?.holdings?.publicLibraries?.groups?.[0]
+    : data?.holdings?.publicLibraries?.groups?.find(
+        (group) => group.ids?.[0] === pids?.[0]
+      );
+
+  return { data: group, isLoading, isSlow, completeQuery };
+}
+
+/**
+ * Links for POs to see the complete publicLibraries holdings in GraphiQL and in the holdings service.
+ */
+function getDebugUrls(completeQuery) {
+  if (!completeQuery) {
+    return {};
+  }
+  const { query, variables } = completeQuery;
+  const graphiqlUrl = `https://fbi-api.dbc.dk/graphiql?query=${encodeURIComponent(
+    query
+  )}&variables=${encodeURIComponent(JSON.stringify(variables))}`;
+
+  // Same request as FBI API makes to the holdings service
+  const params = new URLSearchParams({ agencyId: variables.agencyId });
+  variables.id.forEach((pid) => params.append("id", pid));
+  if (variables.mergePids) {
+    params.set("mergePids", "true");
+  }
+  params.set("complete", "true");
+  const holdingsServiceUrl = `http://all-holdings.cisterne.svc.cloud.dbc.dk/api/v1/holdings-service/public-libraries?${params}`;
+
+  return { graphiqlUrl, holdingsServiceUrl };
+}
+
+/**
+ * Number of agencies that own the material. Does not wait for the complete holdings.
+ */
+export function useHoldingsAgencyCount({ workId, pids }) {
+  const { data, isLoading, isSlow } = useHoldingsData({ workId, pids });
+  return { count: data?.agencies?.length ?? 0, isLoading, isSlow };
+}
+
+/**
+ * Holdings for one agency from the publicLibraries holdings.
+ */
+export function useHoldingsForAgency({ agencyId, workId, pids }) {
+  const { data, isLoading } = useHoldingsData({
+    workId,
+    pids,
+    complete: true,
+  });
+  const agency = useMemo(() => findAgency(data, agencyId), [data, agencyId]);
+  const agencyMappings = useMemo(() => getAgencyMappings(agency), [agency]);
+
+  return {
+    ...agencyMappings,
+    isLoading,
+  };
+}
+
+/**
+ * Danish alphabetical order, with agencies without a name last.
+ */
+function sortByAgencyName(a, b) {
+  if (!a.name || !b.name) {
+    return Number(!a.name) - Number(!b.name);
+  }
+  return a.name.localeCompare(b.name, "da");
+}
+
+/**
+ * The agencies for the localizations list. Without a query it is the agencies that own the material.
+ * With a query it is the agencies with branches matching the query, with holdings for those that own the material.
+ */
+export function useHoldingsForAgencies({ workId, pids, query }) {
+  const { data, isLoading, completeQuery } = useHoldingsData({
+    workId,
+    pids,
+    complete: true,
+  });
+  const { data: queryData, isLoading: queryIsLoading } = useData(
+    query && branchesByQuery({ q: query, limit: 100 })
+  );
+
+  const agencies = useMemo(() => {
+    // Does not wait for the complete holdings, agencies not yet complete are marked incomplete
+    if ((isLoading && !data) || queryIsLoading) {
+      return undefined;
+    }
+    if (!query) {
+      return data?.agencies?.map(getAgencyMappings).sort(sortByAgencyName);
+    }
+    const branches = queryData?.branches?.result?.filter(
+      (branch) => branch.branchType !== "servicepunkt"
+    );
+    return Object.values(groupBy(branches, "agencyId"))
+      .map((agencyBranches) => {
+        const agencyId = agencyBranches[0].agencyId;
+        const agencyMappings = getAgencyMappings(findAgency(data, agencyId));
+        return {
+          ...agencyMappings,
+          agencyId,
+          name: agencyMappings.name ?? agencyBranches[0].agencyName,
+          agencyHighlight: agencyBranches
+            .flatMap((branch) => branch.highlights ?? [])
+            .find((highlight) => highlight.key === "agencyName")?.value,
+          branchesWithHighlights: agencyBranches,
+        };
+      })
+      .sort(
+        (a, b) =>
+          Number(!!b.agencyHighlight) - Number(!!a.agencyHighlight) ||
+          sortByAgencyName(a, b)
+      );
+  }, [isLoading, queryIsLoading, query, data, queryData]);
+
+  return {
+    agencies,
+    noHoldingsLamp: getStatusMappings().lamp,
+    isLoading: isLoading || queryIsLoading,
+    ...getDebugUrls(completeQuery),
+  };
+}
+
+/**
+ * All branches of one agency, with holdings from the publicLibraries holdings.
+ */
+export function useHoldingsForBranches({ agencyId, workId, pids }) {
+  const { data, isLoading } = useHoldingsData({
+    workId,
+    pids,
+    complete: true,
+  });
+  const agency = useMemo(() => findAgency(data, agencyId), [data, agencyId]);
+
+  // publicLibraries only has the branches that own the material, so we fetch all branches of the agency
+  const { data: agencyBranches, isLoading: agencyBranchesIsLoading } = useData(
+    agencyId && branchesHighlightsByAgency({ agencyId })
+  );
+
+  const branches = useMemo(() => {
+    if (isLoading || agencyBranchesIsLoading) {
+      return undefined;
+    }
+    const withHoldings =
+      agency?.branches
+        ?.filter((branch) => !isUnlistedBranch(branch))
+        .map((branch) => getBranchMappings(branch, agency)) ?? [];
+    const withoutHoldings = (agencyBranches?.branches?.result ?? [])
+      .filter(
+        (branch) =>
+          branch.branchType !== "servicepunkt" &&
+          !withHoldings.some((entry) => entry.branchId === branch.branchId)
+      )
+      .map((branch) =>
+        getBranchMappings(
+          { branchId: branch.branchId, branch: { name: branch.name } },
+          agency ?? { agencyId }
+        )
+      );
+    return [...withHoldings, ...withoutHoldings].sort((a, b) =>
+      a.name.localeCompare(b.name, "da")
+    );
+  }, [isLoading, agencyBranchesIsLoading, agency, agencyBranches, agencyId]);
+
+  return { branches, isLoading: isLoading || agencyBranchesIsLoading };
+}
+
+/**
+ * One branch for the branch details. Status is from the publicLibraries holdings, like in the branch list,
+ * while details like shelf locations and the lookupUrl for the material are from the branch holdings.
+ */
+export function useHoldingsForBranch({ branchId, agencyId, workId, pids }) {
+  const { data, isLoading } = useHoldingsData({
+    workId,
+    pids,
+    complete: true,
+  });
+  const { data: branchData, isLoading: branchIsLoading } = useData(
+    branchId && pids?.length > 0 && branchHoldings({ branchId, pids })
+  );
+
+  const branch = useMemo(() => {
+    const details = branchData?.branches?.result?.[0];
+    if (isLoading || !details) {
+      return undefined;
+    }
+    const { holdings, ...branchDetails } = details;
+    const agency = findAgency(data, agencyId);
+    const publicLibrariesBranch = agency?.branches?.find(
+      (entry) => entry.branchId === branchId
+    );
+    const { holdingsLamp, holdingsMessage } = getBranchMappings(
+      publicLibrariesBranch ?? { branchId },
+      agency
+    );
+
+    return {
+      ...branchDetails,
+      status: publicLibrariesBranch?.status,
+      lookupUrl: holdings?.lookupUrl,
+      holdingsLamp,
+      holdingsMessage,
+      locations: uniq(
+        holdings?.items?.map((item) =>
+          [item.department, item.location, item.subLocation]
+            .filter(Boolean)
+            .join(" > ")
+        )
+      ),
+    };
+  }, [isLoading, branchData, data, agencyId, branchId]);
+
+  return { branch, isLoading: isLoading || branchIsLoading };
 }

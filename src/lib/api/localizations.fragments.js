@@ -17,47 +17,49 @@ export function localizationsAgencies({ pids }) {
   };
 }
 
-export function localizationsQuery({ pids }) {
-  return {
-    apiUrl: ApiEnums.FBI_API,
-    query: `
-    query LocalizationsFragments($pids: [String!]!) {
-      localizations(pids: $pids) {
-        count
-        agencies {
-          agencyId
-          holdingItems {
-            localizationPid
-            localIdentifier
-            codes
-          }
-        }
-      }
-      monitor(name: "localizations")
-    }`,
-    variables: { pids },
-    slowThreshold: 3000,
-  };
-}
-
-export function localizationsWithHoldings({
+export function holdingsPublicLibraries({
+  agencyId,
   pids,
-  limit = 10000,
-  offset = 0,
-  availabilityTypes = ["NOW"],
+  complete = false,
+  mergePids = true,
 }) {
   return {
     apiUrl: ApiEnums.FBI_API,
     query: `
-    query LocalizationsWithHoldings($pids: [String!]!, $limit: Int, $offset: Int, $availabilityTypes: [AvailabilityEnum!]) {
-      localizationsWithHoldings(pids: $pids, limit: $limit, offset: $offset, bibdkExcludeBranches: true, statuses: AKTIVE, availabilityTypes: $availabilityTypes) {
-        count
-        agencies {
-          agencyId
+    query HoldingsPublicLibraries($agencyId: String!, $id: [String!]!, $complete: Boolean = false, $mergePids: Boolean = true) {
+      holdings {
+        publicLibraries(agencyId: $agencyId, id: $id, complete: $complete, mergePids: $mergePids) {
+          incomplete
+          groups {
+            ids
+            agencies {
+              agencyId
+              incomplete
+              agency {
+                name
+                lookupUrl
+              }
+              status
+              copyCount
+              onShelfBranchCount
+              restriction
+              expectedAvailable
+              branches {
+                branchId
+                branch {
+                  name
+                  type
+                }
+                status
+                onShelfCount
+                restriction
+              }
+            }
+          }
         }
       }
     }`,
-    variables: { pids, limit, offset, availabilityTypes },
-    slowThreshold: 15000,
+    variables: { agencyId, id: pids, complete, mergePids },
+    slowThreshold: 3000,
   };
 }

@@ -1,5 +1,3 @@
-import { useData } from "@/lib/api/api";
-import * as localizationsFragments from "@/lib/api/localizations.fragments";
 import { useModal } from "@/components/_modal";
 import Skeleton from "@/components/base/skeleton";
 import Translate from "@/components/base/translate";
@@ -10,6 +8,7 @@ import styles from "./LocalizationsLink.module.css";
 import { openAgencyLocalizationsModal } from "@/components/work/utils";
 import useLoanerInfo from "@/components/hooks/user/useLoanerInfo";
 import { useManifestationData } from "@/components/hooks/order";
+import { useHoldingsAgencyCount } from "@/components/hooks/useHoldings";
 
 export function LocalizationsLink({
   localizationsCount,
@@ -69,6 +68,7 @@ export default function Wrap({ selectedPids, singleManifestation = false }) {
   const modal = useModal();
 
   const {
+    workId,
     physicalPids,
     physicalUnitPids,
     isLoading: isLoadingManifestationData,
@@ -76,17 +76,20 @@ export default function Wrap({ selectedPids, singleManifestation = false }) {
 
   const preferredOnline = !physicalUnitPids?.length;
 
-  const { data, isLoading, isSlow } = useData(
-    physicalPids?.length > 0 &&
-      typeof physicalPids?.[0] !== "undefined" &&
-      localizationsFragments.localizationsAgencies({ pids: physicalPids })
-  );
+  const {
+    count: agencyCount,
+    isLoading,
+    isSlow,
+  } = useHoldingsAgencyCount({
+    workId,
+    pids: physicalPids,
+  });
 
   if (preferredOnline) {
     return null;
   }
 
-  if (isLoading || isLoadingManifestationData || !data) {
+  if (isLoading || isLoadingManifestationData) {
     return (
       <Skeleton lines={1} className={styles.skeletonstyle} isSlow={isSlow} />
     );
@@ -94,11 +97,12 @@ export default function Wrap({ selectedPids, singleManifestation = false }) {
 
   return (
     <LocalizationsLink
-      localizationsCount={data?.localizations?.count || 0}
+      localizationsCount={agencyCount || 0}
       openLocalizationsModal={() =>
         openAgencyLocalizationsModal({
           modal: modal,
           pids: physicalPids,
+          workId: workId,
           agency: loanerInfo?.agency,
           singleManifestation: singleManifestation,
         })

@@ -23,7 +23,7 @@ import {
 import { useData } from "@/lib/api/api";
 import { editionManifestations } from "@/lib/api/manifestation.fragments";
 import { useManifestationAccess } from "@/components/hooks/useManifestationAccess";
-import { useCheckInterLibraryLoan } from "@/components/hooks/useHoldings";
+import { useCheckInterLibraryLoan } from "@/components/hooks/useInterLibraryLoan";
 import CloseSvg from "@/public/icons/close.svg";
 
 /**
@@ -78,6 +78,7 @@ const Material = ({
     useOrderPolicyMessage({
       pids,
       branchId,
+      workId,
       textType: "text4",
     });
 

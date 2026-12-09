@@ -98,7 +98,14 @@ export async function fetcher(
   }
 
   const start = Date.now();
-  const res = await fetch(`${host}/api/${profile}/graphql`, {
+  // Temporary: put the operation name on the URL so Chrome's Network panel can tell the calls apart.
+  const operationName = query?.match(
+    /(?:query|mutation)\s+([A-Za-z0-9_]+)/
+  )?.[1];
+  const url = operationName
+    ? `${host}/api/${profile}/graphql?op=${encodeURIComponent(operationName)}`
+    : `${host}/api/${profile}/graphql`;
+  const res = await fetch(url, {
     method: "POST",
     headers,
     body: JSON.stringify({

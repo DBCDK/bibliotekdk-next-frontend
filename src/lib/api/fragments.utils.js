@@ -229,6 +229,9 @@ export const cacheWorkFragment = `fragment cacheWorkFragment on Work {
         detail: detail_207
         origin
       }
+      accessTypes {
+        code
+      }
       materialTypes {
         materialTypeGeneral {
           code

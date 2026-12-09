@@ -1131,9 +1131,13 @@
         "da": "Materialet er i \u00f8jeblikket ikke p\u00e5 hylden. Vi forventer at det vil v\u00e6re tilbage p\u00e5 \u00e9n af afdelingerne %s.",
         "en": "The material is currently not on the shelf at these libraries. We expect it to be back at one of the libraries \u003Cbr/\u003E \u003Cb\u003E%s\u003C/b\u003E."
       },
-      "message_unlistedBranchItem": {
-        "da": "Materialet findes p\u00e5 \u003Cb\u003E%s\u003C/b\u003E, hvor der ikke er publikumsadgang, og skal derfor bestilles.",
-        "en": "The material is located at \u003Cb\u003E%s\u003C/b\u003E, which is not accessible to the public and must therefore be ordered."
+      "message_unlisted_at_1_branch": {
+        "da": "Materialet findes \u00e9t sted uden publikumsadgang.",
+        "en": "The material is located at one place without public access."
+      },
+      "message_unlisted_at_branches": {
+        "da": "Materialet findes %s steder uden publikumsadgang.",
+        "en": "The material is located at %s places without public access."
       },
       "lamp_alt_ON_SHELF": {
         "da": "Gr\u00f8nt lys viser at materialet findes p\u00e5 hylden her",

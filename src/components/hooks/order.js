@@ -27,7 +27,8 @@ import isEqual from "lodash/isEqual";
 import { getSessionStorageItem, setSessionStorageItem } from "@/lib/utils";
 import useDataCollect from "@/lib/useDataCollect";
 import { IconLink } from "../base/iconlink/IconLink";
-import { useCheckInterLibraryLoan, useHoldingsForAgency } from "./useHoldings";
+import { useHoldingsForAgency } from "./useHoldings";
+import { useCheckInterLibraryLoan } from "./useInterLibraryLoan";
 import Translate from "../base/translate/Translate";
 import ExternalSvg from "@/public/icons/external_small.svg";
 import animations from "@/components/base/animation/animations.module.css";
@@ -869,15 +870,20 @@ export function useOrderFlow() {
 /**
  * Shows a message, when order policy is false
  */
-export function useOrderPolicyMessage({ pids, branchId, textType = "type2" }) {
+export function useOrderPolicyMessage({
+  pids,
+  branchId,
+  workId,
+  textType = "type2",
+}) {
   const branch = useBranchInfo({ branchId });
   const policy = useOrderPolicy({ branchId, pids });
 
-  const { branches, isLoading: holdingsIsLoading } = useHoldingsForAgency({
+  const { lookupUrl, isLoading: holdingsIsLoading } = useHoldingsForAgency({
     pids,
     agencyId: branch?.agencyId,
+    workId,
   });
-  const lookupUrl = branches?.[0]?.holdings?.lookupUrl;
   const isLoading = holdingsIsLoading || branch.isLoading || policy.isLoading;
 
   const showMessage =

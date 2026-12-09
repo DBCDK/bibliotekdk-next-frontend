@@ -64,41 +64,29 @@ export function branchHoldings({ branchId, pids }) {
   return {
     apiUrl: ApiEnums.FBI_API,
     query: `
-    query BranchHoldings($branchId: String!, $pids: [String]){
+    query BranchHoldings($branchId: String!, $pids: [String!]!){
       branches(branchId:$branchId){
-        agencyUrl
         result {
           agencyName
           name
           agencyId
           branchId
-          branchWebsiteUrl
-          branchCatalogueUrl
-          lookupUrl
           pickupAllowed
-          holdingStatus(pids:$pids) {
-            count
-            expectedDelivery
-            lamp{color message}
-            agencyHoldings {
-              localisationPid
-              localIdentifier
-              agencyId                    
-            }
-            holdingItems {
-              branch
-              branchId
-              willLend 
-              expectedDelivery 
-              localHoldingsId 
-              circulationRule
-              issueId
+          temporarilyClosed
+          temporarilyClosedReason
+          openingHours
+          openingHoursUrl
+          postalAddress
+          postalCode
+          city
+          branchPhone
+          branchEmail
+          branchWebsiteUrl
+          holdings(pids:$pids) {
+            lookupUrl
+            items {
               department
-              issueText
               location
-              note
-              readyForLoan
-              status
               subLocation
             }
           }

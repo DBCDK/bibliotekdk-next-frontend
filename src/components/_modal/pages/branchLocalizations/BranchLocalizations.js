@@ -9,7 +9,11 @@ import cx from "classnames";
 import isEmpty from "lodash/isEmpty";
 import { LinkForBranch } from "@/components/_modal/pages/base/localizationsBase/linkForBranch/LinkForBranch";
 
-import { useHoldingsForAgency } from "@/components/hooks/useHoldings";
+import {
+  HoldingStatusEnum,
+  useHoldingsForAgency,
+  useHoldingsForBranches,
+} from "@/components/hooks/useHoldings";
 
 /**
  * {@link SpecificInformationOnAgency} presents Agency information for {@link BranchLocalizations}
@@ -56,32 +60,33 @@ function SpecificInformationOnAgency({ pids, agency }) {
  * @returns {React.ReactElement | null}
  */
 export default function BranchLocalizations({ context, modal }) {
-  const { pids, agencyId } = context;
+  const { pids, agencyId, workId } = context;
 
-  const {
-    branchesKnownStatus,
-    branchesUnknownStatus,
-    branchesByAvailability,
-    ownedByAgency,
-    agencyMessage,
-  } = useHoldingsForAgency({
+  const { branches } = useHoldingsForBranches({ agencyId, workId, pids });
+  const { name, lookupUrl, copyCount, agencyMessage } = useHoldingsForAgency({
     agencyId,
+    workId,
     pids,
   });
 
-  const agency = branchesByAvailability?.[0];
+  const agency = { agencyName: name, lookupUrl };
+  const branchesKnownStatus = branches?.filter(
+    (branch) => branch.status !== HoldingStatusEnum.UNKNOWN,
+  );
+  const branchesUnknownStatus = branches?.filter(
+    (branch) => branch.status === HoldingStatusEnum.UNKNOWN,
+  );
 
   return (
     <LocalizationsBase
       modal={modal}
       context={context}
-      libraries={agency}
       pids={pids}
       subheader={Translate({
         context: "localizations",
         label: "reminder_can_be_ordered_from_anywhere",
       })}
-      ownedByAgency={ownedByAgency}
+      ownedByAgency={copyCount}
     >
       {agencyMessage && (
         <LocalizationsBase.Information

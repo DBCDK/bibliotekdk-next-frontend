@@ -19,6 +19,16 @@
   padding-top: var(--pt1);
 }
 
-.pagination {
-  padding-top: var(--pt3);
+.debug_links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pt1);
+  position: fixed;
+  bottom: var(--pt2);
+  right: var(--pt3);
+  padding: var(--pt1) var(--pt2);
+  background-color: var(--white);
+  box-shadow: var(--shadow-effect);
+  border-radius: var(--pt1);
+  z-index: 2;
 }

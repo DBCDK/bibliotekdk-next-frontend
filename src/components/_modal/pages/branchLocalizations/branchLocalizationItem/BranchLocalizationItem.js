@@ -2,7 +2,7 @@ import cx from "classnames";
 import styles from "./BranchLocalizationItem.module.css";
 import Text from "@/components/base/text/Text";
 import LocalizationItemBase from "@/components/_modal/pages/base/localizationsBase/localizationItemBase/LocalizationItemBase";
-import { useHoldingsForAgency } from "@/components/hooks/useHoldings";
+import { useHoldingsForBranches } from "@/components/hooks/useHoldings";
 
 const textProps = {
   className: cx(styles.text),
@@ -28,8 +28,9 @@ export default function BranchLocalizationItem({
   pids,
   primitiveDisplay = false,
 }) {
-  const { branches, isLoading } = useHoldingsForAgency({
+  const { branches, isLoading } = useHoldingsForBranches({
     agencyId,
+    workId: context?.workId,
     pids,
   });
 

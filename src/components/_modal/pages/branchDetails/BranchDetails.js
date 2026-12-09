@@ -19,7 +19,7 @@ import * as PropTypes from "prop-types";
 import { useGoToOrderWithBranch } from "@/components/hooks/useGoToOrderWithBranch";
 import {
   HoldingStatusEnum,
-  useHoldingsForAgency,
+  useHoldingsForBranch,
 } from "@/components/hooks/useHoldings";
 import { useOrderPolicyMessage } from "@/components/hooks/order";
 
@@ -184,13 +184,14 @@ function BranchWebSiteUrl({ singleBranch }) {
  * @returns {React.ReactElement | null}
  */
 export default function BranchDetails({ context }) {
-  const { pids, branchId, agencyId } = context;
+  const { pids, branchId, agencyId, workId: contextWorkId } = context;
 
-  const { branches, holdingsIsLoading } = useHoldingsForAgency({
-    pids: pids,
-    agencyId: agencyId,
+  const { branch, isLoading: holdingsIsLoading } = useHoldingsForBranch({
+    branchId,
+    agencyId,
+    workId: contextWorkId,
+    pids,
   });
-  const branch = branches?.find((branch) => branch?.branchId === branchId);
 
   const { data: orderPolicyData, isLoading: orderPolicyIsLoading } = useData(
     pids &&
@@ -198,7 +199,11 @@ export default function BranchDetails({ context }) {
       branchesFragments.checkOrderPolicy({ pids: pids, branchId: branchId })
   );
 
-  const { orderPolicyMessage } = useOrderPolicyMessage({ pids, branchId });
+  const { orderPolicyMessage } = useOrderPolicyMessage({
+    pids,
+    branchId,
+    workId: contextWorkId,
+  });
 
   const orderPolicyForBranches = orderPolicyData?.branches?.result?.map(
     (branch) => {
@@ -318,7 +323,7 @@ export default function BranchDetails({ context }) {
             )}
           </LocalizationsBase.Information>
           {!branchDetailsLoading &&
-            branch?.holdings?.status !== HoldingStatusEnum.ON_SHELF && (
+            branch?.status !== HoldingStatusEnum.ON_SHELF && (
               <LocalizationsBase.Subheader>
                 {Translate({
                   context: "localizations",
