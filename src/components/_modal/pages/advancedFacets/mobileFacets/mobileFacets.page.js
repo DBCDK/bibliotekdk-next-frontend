@@ -40,7 +40,7 @@ export default function Wrap(props) {
     quickFilters: selectedQuickFilters,
   });
 
-  // use the useData hook to fetch data
+  // fetch facet values using the filters already applied to the search
   const { data: facetResponse, isLoading } = useData(
     complexFacetsOnly({
       cql: cqlAndFacetsQuery,
@@ -51,6 +51,7 @@ export default function Wrap(props) {
     })
   );
 
+  // update the selected facets in both the current modal and the previous modal
   const updateDraftFacets = (next) => {
     setDraftFacets(next);
     context.onDraftFacetsChange?.(next);
@@ -65,6 +66,7 @@ export default function Wrap(props) {
   const onSelect = (selected) => {
     const searchIndexName = Object.keys(selected)[0];
     const values = Object.values(selected)[0];
+    // replace the selected values for this facet and keep the other facets unchanged
     const next = draftFacets
       .filter((facet) => facet.searchIndex !== searchIndexName)
       .map((facet) => ({
@@ -83,6 +85,7 @@ export default function Wrap(props) {
   };
 
   const onQuickFilterSelect = (filter, value, selected) => {
+    // structure the next quick filter draft without mutating the current draft
     const next = draftQuickFilters.map((quickFilter) => ({
       ...quickFilter,
     }));
@@ -101,6 +104,7 @@ export default function Wrap(props) {
     setDraftQuickFilters(next);
   };
 
+  // apply the selected filters by adding them to the URL
   const onSubmit = () => {
     const query = { ...router.query };
     delete query.modal;
