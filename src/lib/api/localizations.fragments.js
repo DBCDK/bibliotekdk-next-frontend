@@ -39,6 +39,11 @@ export function holdingsPublicLibraries({
                 name
                 lookupUrl
               }
+              branch {
+                name
+                type
+                lookupUrl
+              }
               status
               copyCount
               onShelfBranchCount

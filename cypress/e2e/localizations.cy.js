@@ -67,6 +67,43 @@ describe("Localizations", () => {
     cy.contains("Materialet findes et sted uden publikumsadgang.");
   });
 
+  it("Show a branch that holds the material as an agency with itself as branch", () => {
+    cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
+    cy.contains("Localizations", { timeout: 15000 }).should("exist");
+    openLocalizationsFlow();
+
+    cy.contains("Det Kgl. Bibliotek - materiale ikke til udlån", {
+      timeout: 10000,
+    }).click();
+    cy.contains("På hylden").should("be.visible");
+  });
+
+  it("Show a branch that holds the material as an agency with itself and the branches under it", () => {
+    cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
+    cy.contains("Localizations", { timeout: 15000 }).should("exist");
+    openLocalizationsFlow();
+
+    cy.contains("Universitetsinstitutter - begrænset udlån", {
+      timeout: 10000,
+    }).click();
+    cy.contains("KU Nordiske studier")
+      .parents("ul")
+      .contains("Universitetsinstitutter - begrænset udlån");
+  });
+
+  it("Show unknown status for branches when the agency status is unknown", () => {
+    cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
+    cy.contains("Localizations", { timeout: 15000 }).should("exist");
+    openLocalizationsFlow();
+
+    cy.contains("Duo without holdings FFUs", { timeout: 10000 }).click();
+    cy.contains("Vi har ikke status for disse afdelinger").should("be.visible");
+    cy.contains("Ying FFU").scrollIntoView().should("be.visible");
+    cy.contains("Yang FFU").scrollIntoView().should("be.visible");
+    cy.contains(/har ikke materialet/i).should("not.exist");
+    cy.contains("Biblioteket har indkøbt").should("not.exist");
+  });
+
   it("Show partial result when some agencies have not answered", () => {
     cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
     cy.contains("Localizations", { timeout: 15000 }).should("exist");

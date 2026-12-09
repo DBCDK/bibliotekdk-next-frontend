@@ -115,6 +115,26 @@ function isUnlistedBranch(branch) {
 }
 
 /**
+ * The branches of an agency from the publicLibraries holdings.
+ * When agencyId identifies a branch, the branch itself is included with the agency's status.
+ */
+function getBranches(agency) {
+  const branches = agency?.branches ?? [];
+  if (!agency?.branch) {
+    return branches;
+  }
+  return [
+    {
+      branchId: agency.agencyId,
+      branch: agency.branch,
+      status: agency.status,
+      restriction: agency.restriction,
+    },
+    ...branches.filter((branch) => branch.branchId !== agency.agencyId),
+  ];
+}
+
+/**
  * Maps an agency from the publicLibraries holdings to what the agency row shows.
  */
 function getAgencyMappings(agency) {
@@ -149,7 +169,7 @@ function getAgencyMappings(agency) {
   const { lamp, message } = getStatusMappings(agency, home);
 
   // Places without public access are not in the branch list, so we tell how many there are
-  const unlistedCount = agency?.branches?.filter(isUnlistedBranch).length ?? 0;
+  const unlistedCount = getBranches(agency).filter(isUnlistedBranch).length;
 
   let agencyMessage;
   if (agency?.expectedAvailable) {
@@ -172,12 +192,18 @@ function getAgencyMappings(agency) {
 
   return {
     agencyId,
-    name: agency && (agency.agency?.name ?? `MANGLER: navn (${agencyId})`),
+    name:
+      agency &&
+      ((agency.agency ?? agency.branch)?.name ?? `MANGLER: navn (${agencyId})`),
     agencyHoldingsLamp: lamp,
     agencyAvailabilityMessage: message,
     agencyMessage,
-    copyCount: agency?.copyCount,
-    lookupUrl: agency?.agency?.lookupUrl,
+    // The number of copies can't be trusted when the status is unknown
+    copyCount:
+      agency?.status !== HoldingStatusEnum.UNKNOWN
+        ? agency?.copyCount
+        : undefined,
+    lookupUrl: (agency?.agency ?? agency?.branch)?.lookupUrl,
     incomplete: agency?.incomplete,
   };
 }
@@ -186,7 +212,13 @@ function getAgencyMappings(agency) {
  * Maps a branch from the publicLibraries holdings to what the branch row shows.
  */
 function getBranchMappings(branch, agency) {
-  const { branchId, status } = branch ?? {};
+  const branchId = branch?.branchId;
+  // When the agency status is unknown, we don't know if a branch without holdings has the material
+  const status =
+    branch?.status ??
+    (agency?.status === HoldingStatusEnum.UNKNOWN
+      ? HoldingStatusEnum.UNKNOWN
+      : undefined);
   const onShelfCount = branch?.onShelfCount ?? 0;
 
   // "2 på hylden" when we know the number of copies on the shelf, otherwise "På hylden"
@@ -195,7 +227,7 @@ function getBranchMappings(branch, agency) {
     onShelfCount > 0 ? `${onShelfCount} ${onShelf.toLowerCase()}` : onShelf;
 
   const { lamp, message } = getStatusMappings(
-    branch,
+    { ...branch, status },
     onShelfText,
     !!agency?.status
   );
@@ -427,10 +459,9 @@ export function useHoldingsForBranches({ agencyId, workId, pids }) {
     if (agencyIsLoading || agencyBranchesIsLoading) {
       return undefined;
     }
-    const withHoldings =
-      agency?.branches
-        ?.filter((branch) => !isUnlistedBranch(branch))
-        .map((branch) => getBranchMappings(branch, agency)) ?? [];
+    const withHoldings = getBranches(agency)
+      .filter((branch) => !isUnlistedBranch(branch))
+      .map((branch) => getBranchMappings(branch, agency));
     const withoutHoldings = (agencyBranches?.branches?.result ?? [])
       .filter(
         (branch) =>
@@ -479,17 +510,17 @@ export function useHoldingsForBranch({ branchId, agencyId, workId, pids }) {
       return undefined;
     }
     const { holdings, ...branchDetails } = details;
-    const publicLibrariesBranch = agency?.branches?.find(
+    const publicLibrariesBranch = getBranches(agency).find(
       (entry) => entry.branchId === branchId
     );
-    const { holdingsLamp, holdingsMessage } = getBranchMappings(
+    const { status, holdingsLamp, holdingsMessage } = getBranchMappings(
       publicLibrariesBranch ?? { branchId },
       agency
     );
 
     return {
       ...branchDetails,
-      status: publicLibrariesBranch?.status,
+      status,
       lookupUrl: holdings?.lookupUrl,
       holdingsLamp,
       holdingsMessage,

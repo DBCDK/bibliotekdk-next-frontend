@@ -1307,6 +1307,7 @@ function publicLibrariesAgency(agency) {
     agencyId: null,
     incomplete: false,
     agency: null,
+    branch: null,
     status: null,
     copyCount: null,
     onShelfBranchCount: null,
@@ -1369,6 +1370,47 @@ const PUBLIC_LIBRARIES_AGENCIES = [
     onShelfBranchCount: 1,
     branches: [
       publicLibrariesBranch(BRANCH_6, { status: "ON_SHELF", onShelfCount: 1 }),
+    ],
+  }),
+  // Unknown status, and no branches with holdings
+  publicLibrariesAgency({
+    agencyId: BRANCH_10.agencyId,
+    agency: {
+      name: BRANCH_10.agencyName,
+      lookupUrl: BRANCH_10.branchWebsiteUrl,
+    },
+    status: "UNKNOWN",
+    copyCount: 1,
+  }),
+  // agencyId identifies a branch
+  publicLibrariesAgency({
+    agencyId: "800015",
+    branch: {
+      name: "Det Kgl. Bibliotek - materiale ikke til udlån",
+      type: BranchTypeEnum.BRANCH,
+      lookupUrl: "kb.dekaa",
+    },
+    status: "ON_SHELF",
+    copyCount: 1,
+  }),
+  // agencyId identifies a branch, with a branch registered under it
+  publicLibrariesAgency({
+    agencyId: "809010",
+    branch: {
+      name: "Universitetsinstitutter - begrænset udlån",
+      type: BranchTypeEnum.BRANCH,
+      lookupUrl: "kb.dekaa",
+    },
+    status: "NOT_ON_SHELF",
+    copyCount: 1,
+    branches: [
+      {
+        branchId: "800060",
+        branch: { name: "KU Nordiske studier", type: BranchTypeEnum.BRANCH },
+        status: "NOT_ON_SHELF",
+        onShelfCount: null,
+        restriction: null,
+      },
     ],
   }),
 ];
