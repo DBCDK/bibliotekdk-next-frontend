@@ -14,18 +14,18 @@ function FormattedBranchesWithHighlights({ branchesWithHighlights }) {
   const branchesFormattedWithHighlights = branchesWithHighlights
     ?.filter((branch) => {
       return branch?.highlights?.some((highlight) =>
-        ["name", "postalCode", "city"].includes(highlight.key),
+        ["name", "postalCode", "city"].includes(highlight.key)
       );
     })
     ?.map((branch) => {
       const branchName = branch?.highlights.find(
-        (highlight) => highlight.key === "name",
+        (highlight) => highlight.key === "name"
       )?.value;
       const postalCode = branch?.highlights.find(
-        (highlight) => highlight.key === "postalCode",
+        (highlight) => highlight.key === "postalCode"
       )?.value;
       const city = branch?.highlights.find(
-        (highlight) => highlight.key === "city",
+        (highlight) => highlight.key === "city"
       )?.value;
       return {
         branchName: branchName ? highlightMarkedWords(branchName) : branch.name,

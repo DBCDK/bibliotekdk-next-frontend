@@ -71,10 +71,10 @@ export default function BranchLocalizations({ context, modal }) {
 
   const agency = { agencyName: name, lookupUrl };
   const branchesKnownStatus = branches?.filter(
-    (branch) => branch.status !== HoldingStatusEnum.UNKNOWN,
+    (branch) => branch.status !== HoldingStatusEnum.UNKNOWN
   );
   const branchesUnknownStatus = branches?.filter(
-    (branch) => branch.status === HoldingStatusEnum.UNKNOWN,
+    (branch) => branch.status === HoldingStatusEnum.UNKNOWN
   );
 
   return (
