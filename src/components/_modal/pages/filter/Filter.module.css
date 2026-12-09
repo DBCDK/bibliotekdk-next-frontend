@@ -4,7 +4,20 @@
   padding: 0 var(--pt2) var(--pt2) var(--pt2);
 }
 
-.filter > .wrap {
+.overview {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.content > .wrap {
   align-items: baseline;
   padding: 0 0 var(--pt3) 0;
 }
@@ -61,15 +74,24 @@
   margin-bottom: var(--pt3);
 }
 
-.submit {
-  margin-top: auto;
-  position: relative;
+.footer {
+  flex-shrink: 0;
+  padding: var(--pt2) 0;
+  background-color: var(--white);
   z-index: 3;
 }
 
 @media (min-width: 576px) {
   .filter {
     padding: 0 var(--pt6) var(--pt6) var(--pt6);
+  }
+
+  .overview {
+    padding-bottom: 0;
+  }
+
+  .footer {
+    padding-bottom: var(--pt6);
   }
 
   .group.terms {
