@@ -168,8 +168,16 @@ function getAgencyMappings(agency) {
 
   const { lamp, message } = getStatusMappings(agency, home);
 
-  // Places without public access are not in the branch list, so we tell how many there are
-  const unlistedCount = getBranches(agency).filter(isUnlistedBranch).length;
+  // Places without public access are not in the branch list, so we tell how many have the material on the shelf
+  const agencyBranches = getBranches(agency);
+  const unlistedOnShelfCount = agencyBranches.filter(
+    (branch) =>
+      isUnlistedBranch(branch) && branch.status === HoldingStatusEnum.ON_SHELF
+  ).length;
+  const listedOnShelf = agencyBranches.some(
+    (branch) =>
+      !isUnlistedBranch(branch) && branch.status === HoldingStatusEnum.ON_SHELF
+  );
 
   let agencyMessage;
   if (agency?.expectedAvailable) {
@@ -179,14 +187,14 @@ function getAgencyMappings(agency) {
       vars: [dateToShortDate(agency.expectedAvailable)],
       renderAsHtml: true,
     });
-  } else if (unlistedCount > 0) {
+  } else if (!listedOnShelf && unlistedOnShelfCount > 0) {
     agencyMessage = Translate({
       context: "holdings",
       label:
-        unlistedCount > 1
+        unlistedOnShelfCount > 1
           ? "message_unlisted_at_branches"
           : "message_unlisted_at_1_branch",
-      vars: [unlistedCount],
+      vars: [unlistedOnShelfCount],
     });
   }
 
