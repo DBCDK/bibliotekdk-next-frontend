@@ -172,7 +172,9 @@ function getAgencyMappings(agency) {
   const agencyBranches = getBranches(agency);
   const unlistedOnShelfCount = agencyBranches.filter(
     (branch) =>
-      isUnlistedBranch(branch) && branch.status === HoldingStatusEnum.ON_SHELF
+      isUnlistedBranch(branch) &&
+      (branch.status === HoldingStatusEnum.ON_SHELF ||
+        branch.status === HoldingStatusEnum.ON_SHELF_RESTRICTED)
   ).length;
   const listedOnShelf = agencyBranches.some(
     (branch) =>

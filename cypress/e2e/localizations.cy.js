@@ -67,6 +67,30 @@ describe("Localizations", () => {
     cy.contains("Materialet findes et sted uden publikumsadgang.");
   });
 
+  it("Show unlisted branch message when the material is restricted on the unlisted branch", () => {
+    cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
+    cy.contains("Localizations", { timeout: 15000 }).should("exist");
+    openLocalizationsFlow();
+
+    cy.contains("Restricted Agency", { timeout: 10000 }).click();
+
+    cy.contains("Materialet findes et sted uden publikumsadgang.");
+  });
+
+  it("Hide unlisted branch message when a listed branch has the material on the shelf", () => {
+    cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
+    cy.contains("Localizations", { timeout: 15000 }).should("exist");
+    openLocalizationsFlow();
+
+    cy.get("[id=LocalizationsBase__search]").type("rap");
+    cy.contains("BalleRipRapRup", { timeout: 10000 }).click();
+
+    cy.contains("Ripper Bib", { timeout: 10000 })
+      .parent()
+      .contains("2 på hylden");
+    cy.contains("uden publikumsadgang").should("not.exist");
+  });
+
   it("Show a branch that holds the material as an agency with itself as branch", () => {
     cy.visit("/iframe.html?id=localizations-base--localizations-base-flow");
     cy.contains("Localizations", { timeout: 15000 }).should("exist");

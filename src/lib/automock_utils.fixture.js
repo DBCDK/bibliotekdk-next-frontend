@@ -1338,6 +1338,13 @@ const PUBLIC_LIBRARIES_AGENCIES = [
         onShelfCount: 1,
       }),
       publicLibrariesBranch(BRANCH_5_5, { status: "UNKNOWN" }),
+      {
+        branchId: "789129",
+        branch: null,
+        status: "ON_SHELF",
+        onShelfCount: 1,
+        restriction: null,
+      },
     ],
   }),
   publicLibrariesAgency({
@@ -1357,6 +1364,26 @@ const PUBLIC_LIBRARIES_AGENCIES = [
         status: "ON_SHELF",
         onShelfCount: 1,
         restriction: null,
+      },
+    ],
+  }),
+  publicLibrariesAgency({
+    agencyId: "898960",
+    agency: {
+      name: "Restricted Agency - with restricted holdings on unlisted branch",
+      lookupUrl: "restricted.dekaa",
+    },
+    status: "ON_SHELF_RESTRICTED",
+    restriction: "OWN_USERS_ONLY",
+    copyCount: 1,
+    onShelfBranchCount: 1,
+    branches: [
+      {
+        branchId: "898969",
+        branch: null,
+        status: "ON_SHELF_RESTRICTED",
+        onShelfCount: 1,
+        restriction: "OWN_USERS_ONLY",
       },
     ],
   }),
