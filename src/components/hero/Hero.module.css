@@ -49,6 +49,11 @@
   display: none;
 }
 
+.bluebox:hover,
+.bluebox:focus-visible {
+  color: var(--white);
+}
+
 .herotitle {
   color: var(--white);
   display: inline;
