@@ -13,6 +13,7 @@ import { cmsFrontpage, getCmsFrontpage } from "@/lib/api/frontpage.fragments";
 import Text from "@/components/base/text/Text";
 import useSiteConfig from "@/components/hooks/useSiteConfig";
 import Ornament1WhiteSvg from "@/public/icons/ornament1white.svg";
+import Link from "@/components/base/link";
 
 //@TODO switch backclass for mobile
 // @TODO image scale on resize
@@ -32,7 +33,11 @@ export function Hero({ image }) {
       <Row className={styles.herotopmargin}>
         <Col lg={3} xs={0} className={styles.heroicon} />
         <Col md={2} xs={1} />
-        <div className={styles.bluebox}>
+        <Link
+          href="/find/simpel"
+          className={styles.bluebox}
+          border={{ top: false, bottom: false }}
+        >
           <div className={styles.iconandtxt}>
             <Icon size={{ w: 8, h: "auto" }} alt="" className={styles.heroicon}>
               <Ornament1WhiteSvg />
@@ -51,7 +56,7 @@ export function Hero({ image }) {
               label: "readMore",
             })}
           </Text>
-        </div>
+        </Link>
         {image?.description && (
           <Text type="text2" className={styles.herodescription}>
             {`${image?.description}`}
