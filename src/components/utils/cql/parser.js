@@ -10,6 +10,16 @@ import {
 } from "./definitions";
 import { didYouMean } from "./didYouMean";
 
+const HTML_ESCAPES = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+const escape = (str) => str.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
 /**
  * Assigns types to string tokens based on context, such as preceding and following tokens.
  * This function helps distinguish between fields, literals, and operators within the
@@ -344,10 +354,10 @@ export function highlight(tokens) {
       errorCount++;
     }
 
-    const raw = token.raw.replace(token.normalized, "%s");
+    const raw = escape(token.raw.replace(token.normalized, "%s"));
     const final = raw.replace(
       "%s",
-      `<span class="${classes.join(" ")}">${token.normalized}</span>`
+      `<span class="${classes.join(" ")}">${escape(token.normalized)}</span>`
     );
     res += final;
   });
