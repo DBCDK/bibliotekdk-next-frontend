@@ -1,4 +1,4 @@
-const { tokenize, validateTokens } = require("../parser");
+const { tokenize, validateTokens, highlight } = require("../parser");
 const validQueries = require("./validqueries.json");
 const invalidQueries = require("./invalidqueries.json");
 
@@ -27,5 +27,11 @@ describe("CQL parser", () => {
         `'${query}' ${result.length > 0 ? "has errors" : "has no errors"}`
       ).toEqual(`'${query}' has errors`);
     });
+  });
+  test("Highlight escapes html", () => {
+    const query = `(worktype=music"<svg/onload=alert(1)>)`;
+    const html = highlight(validateTokens(tokenize(query)));
+    expect(html).not.toContain("<svg");
+    expect(html).toContain("&lt;svg/onload=alert(1)&gt;");
   });
 });
