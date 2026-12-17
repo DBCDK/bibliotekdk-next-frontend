@@ -46,16 +46,24 @@ const QuickFiltersUI = React.memo(function QuickFiltersUI({
   );
 });
 
-export default function Wrap() {
+export default function Wrap({
+  selectedQuickFilters: selectedQuickFiltersProp,
+  addQuickFilter: addQuickFilterProp,
+  resetQuickFilters: resetQuickFiltersProp,
+} = {}) {
   const router = useRouter();
   const prevModeRef = useRef();
 
   const {
     quickFilters,
-    selectedQuickFilters,
-    addQuickFilter,
-    resetQuickFilters,
+    selectedQuickFilters: selectedQuickFiltersDefault,
+    addQuickFilter: addQuickFilterDefault,
+    resetQuickFilters: resetQuickFiltersDefault,
   } = useQuickFilters();
+  const selectedQuickFilters =
+    selectedQuickFiltersProp ?? selectedQuickFiltersDefault;
+  const addQuickFilter = addQuickFilterProp ?? addQuickFilterDefault;
+  const resetQuickFilters = resetQuickFiltersProp ?? resetQuickFiltersDefault;
 
   // Stabil metode-objekt til UI-laget
   const actions = useMemo(

@@ -56,12 +56,17 @@ export function useFacets({ syncWithUrl = true } = {}) {
   }
 
   useEffect(() => {
-    if (!syncWithUrl) return;
+    if (!syncWithUrl || router?.query?.modal) return;
 
     const fromUrl = facetsFromUrl(router); // STRING
     setFacetsQuery(fromUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [syncWithUrl, router?.query?.facets, router?.pathname]);
+  }, [
+    syncWithUrl,
+    router?.query?.facets,
+    router?.query?.modal,
+    router?.pathname,
+  ]);
 
   // ---------- URL sync helper ----------
 

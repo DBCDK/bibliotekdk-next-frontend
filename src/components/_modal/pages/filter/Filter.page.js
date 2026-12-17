@@ -262,6 +262,9 @@ export function Filter(props) {
     context,
     origin,
     cql,
+    onFacetOpen,
+    quickFilterProps,
+    submitLabel,
     translateContext = "facets",
   } = props;
 
@@ -284,7 +287,10 @@ export function Filter(props) {
   const hitcount = data?.search?.hitcount;
 
   return (
-    <div className={`${styles.filter}`} data-cy="filter-modal">
+    <div
+      className={`${styles.filter} ${facet ? "" : styles.overview}`}
+      data-cy="filter-modal"
+    >
       {facet ? (
         <SelectedFilter
           {...props}
@@ -296,108 +302,115 @@ export function Filter(props) {
         />
       ) : (
         <>
-          <Top modal={modal} back={false} />
-          <span className={styles.wrap}>
-            <Title type="title4" tag="h2">
-              {Translate({
-                context: "modal",
-                label: "title-filter",
-              })}
-            </Title>
-            <Link
-              dataCy="clear-all-filters"
-              className={styles.clear}
-              onClick={() => onClear && onClear()}
-              border={{ bottom: { keepVisible: true } }}
-            >
-              <Text type="text3">
+          <div className={styles.content}>
+            <Top modal={modal} back={false} />
+            <span className={styles.wrap}>
+              <Title type="title4" tag="h2">
                 {Translate({
-                  context: "general",
-                  label: "clearAll",
+                  context: "modal",
+                  label: "title-filter",
                 })}
-              </Text>
-            </Link>
-          </span>
-          {origin === "mobileFacets" && <QuickFilter />}
-          <List.Group
-            enabled={!isLoading}
-            data-cy="list-facets"
-            className={styles.group}
-            label={Translate({
-              context: translateContext,
-              label: "facets-group-label",
-            })}
-            disableGroupOutline
-          >
-            {facets
-              .map((facet, idx) => {
-                // exclude unwanted categories (see excluded array)
-                if (excluded.includes(facet.name)) {
-                  return null;
-                }
-                // remove Empty categories
-                if (facet.values.length === 0) {
-                  return null;
-                }
-                // selected terms in this category
-                const selectedTerms = selected?.[facet.name];
+              </Title>
+              <Link
+                dataCy="clear-all-filters"
+                className={styles.clear}
+                onClick={() => onClear && onClear()}
+                border={{ bottom: { keepVisible: true } }}
+              >
+                <Text type="text3">
+                  {Translate({
+                    context: "general",
+                    label: "clearAll",
+                  })}
+                </Text>
+              </Link>
+            </span>
+            {origin === "mobileFacets" && <QuickFilter {...quickFilterProps} />}
+            <List.Group
+              enabled={!isLoading}
+              data-cy="list-facets"
+              className={styles.group}
+              label={Translate({
+                context: translateContext,
+                label: "facets-group-label",
+              })}
+              disableGroupOutline
+            >
+              {facets
+                .map((facet, idx) => {
+                  // exclude unwanted categories (see excluded array)
+                  if (excluded.includes(facet.name)) {
+                    return null;
+                  }
+                  // remove Empty categories
+                  if (facet.values.length === 0) {
+                    return null;
+                  }
+                  // selected terms in this category
+                  const selectedTerms = selected?.[facet.name];
 
-                // Get workType specific title if set, else fallback title
-                const title = Translate({
-                  context: translateContext,
-                  label: workType
-                    ? `label-${workType}-${facet.name}`
-                    : `label-${facet.name}`,
-                });
+                  // Get workType specific title if set, else fallback title
+                  const title = Translate({
+                    context: translateContext,
+                    label: workType
+                      ? `label-${workType}-${facet.name}`
+                      : `label-${facet.name}`,
+                  });
 
-                return (
-                  <List.FormLink
-                    key={`${facet.name}-${idx}`}
-                    onSelect={() =>
-                      modal.push(origin, { facet: facet, cql: cql })
-                    }
-                    label={facet.name}
-                    className={`${styles.item} ${animations["on-hover"]}`}
-                    includeArrows={true}
-                    labelledBy={`checkbox-item-${facet.name}`}
-                  >
-                    <span>
-                      <Text
-                        id={`checkbox-item-${facet.name}`}
-                        lines={1}
-                        skeleton={isLoading}
-                        type="text1"
-                        dataCy={`text-${facet.name}`}
-                        className={[
-                          animations["h-border-bottom"],
-                          animations["h-color-blue"],
-                        ].join(" ")}
-                      >
-                        {title}
-                      </Text>
-                      {selectedTerms?.length > 0 && (
-                        <Text type="text3" className={styles.selected}>
-                          {selectedTerms.join(", ")}
+                  return (
+                    <List.FormLink
+                      key={`${facet.name}-${idx}`}
+                      onSelect={() =>
+                        onFacetOpen
+                          ? onFacetOpen(facet)
+                          : modal.push(origin, { facet: facet, cql: cql })
+                      }
+                      label={facet.name}
+                      className={`${styles.item} ${animations["on-hover"]}`}
+                      includeArrows={true}
+                      labelledBy={`checkbox-item-${facet.name}`}
+                    >
+                      <span>
+                        <Text
+                          id={`checkbox-item-${facet.name}`}
+                          lines={1}
+                          skeleton={isLoading}
+                          type="text1"
+                          dataCy={`text-${facet.name}`}
+                          className={[
+                            animations["h-border-bottom"],
+                            animations["h-color-blue"],
+                          ].join(" ")}
+                        >
+                          {title}
                         </Text>
-                      )}
-                    </span>
-                  </List.FormLink>
-                );
-              })
-              .filter((c) => c)}
-          </List.Group>
-          <Button
-            dataCy="vis-resultater"
-            skeleton={isLoading}
-            onClick={() => onSubmit && onSubmit()}
-            className={styles.submit}
-          >
-            {Translate({
-              context: "search",
-              label: hitcount > 1 ? "showXResults" : "showXResult",
-              vars: origin === "mobileFacets" ? [hitcount] : [null],
-            })}
-          </Button>
+                        {selectedTerms?.length > 0 && (
+                          <Text type="text3" className={styles.selected}>
+                            {selectedTerms.join(", ")}
+                          </Text>
+                        )}
+                      </span>
+                    </List.FormLink>
+                  );
+                })
+                .filter((c) => c)}
+            </List.Group>
+          </div>
+          <div className={styles.footer}>
+            <Button
+              dataCy="vis-resultater"
+              skeleton={isLoading}
+              onClick={() => onSubmit && onSubmit()}
+              className={styles.submit}
+            >
+              {submitLabel ||
+                Translate({
+                  context: "search",
+                  label: hitcount > 1 ? "showXResults" : "showXResult",
+                  vars: origin === "mobileFacets" ? [hitcount] : [null],
+                })}
+            </Button>
+          </div>
         </>
       )}
     </div>
